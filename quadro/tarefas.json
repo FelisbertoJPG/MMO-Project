@@ -1,5 +1,5 @@
 {
-  "proximo": 24,
+  "proximo": 25,
   "tarefas": [
     {
       "id": "T-001",
@@ -351,6 +351,22 @@
       "notas": [
         "o peitoral-de-couro-vestido já estava na lista e no git como arm1_peito do masculino3 (a Túnica do Batedor); subiu a versao 2026-11-29.1 para todos recarregarem",
         "não visto no jogo publicado"
+      ],
+      "atalho": false,
+      "fechada": "2026-11-29"
+    },
+    {
+      "id": "T-024",
+      "titulo": "Tirar o meu peitoral da lista; a opção [player] da aba Armaduras só com as armaduras do modelo carregado",
+      "pedido": "pode tirar a tua versão da lista e na opção [player] apenas a minha (sem aquelas que deletam as partes do busto que tem hoje lá). Já adapta essa opção pra pegar do modelo em questão, por exemplo se eu carregar o feminino agora, não vai ter nada, porque o modelo feminino ainda não tem o peitoral adaptado pra si",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-11-29",
+      "notas": [
+        "lista.json: só o peitoral-de-couro-vestido (o peitoral-couro saiu; o arquivo fica)",
+        "editor: a linha player sem o \"sem a peça\", só as armaduras do corpo carregado, refeita no trocarCorpo",
+        "versao 2026-11-29.2; não visto no editor nem no jogo"
       ],
       "atalho": false,
       "fechada": "2026-11-29"
