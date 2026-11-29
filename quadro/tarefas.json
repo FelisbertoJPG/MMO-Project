@@ -1,5 +1,5 @@
 {
-  "proximo": 19,
+  "proximo": 20,
   "tarefas": [
     {
       "id": "T-001",
@@ -274,6 +274,21 @@
       "notas": [
         "gravar.mjs --rigidos + pele.mjs rigidaNasMarcas: 46 marcados, cada região num osso (ArmL 16, ArmR 26, CollarR 4); nenhum triângulo sai",
         "na pose T as abas sobem rígidas com o braço e o esticão vai para os vizinhos (74 esticam; eram 62); o retorno: o arquivo do commit 0f181e7"
+      ],
+      "atalho": false
+    },
+    {
+      "id": "T-019",
+      "titulo": "\"Distorcido\": desligar a distorção onde o peitoral do dono estica",
+      "pedido": "eita, ficou pior, vou tentar marcarr tudo q distorceu aqui, mas foi mto. Recado ficou como distorcido. O ideal seria ir aonde q ta distorcendo e sla desligar (?)",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "fazendo",
+      "aberta": "2026-11-29",
+      "fechada": null,
+      "notas": [
+        "pele.mjs semBraco + gravar.mjs --sem-braco (marcados ou tudo) e --previa: três prévias, o jogo não mudou",
+        "op1 (sem braço nas 74 marcadas): 38 esticam, sem asas; op2 (sem braço em tudo): 0 esticam, as ombreiras não sobem; op3 (0f181e7): 62 e as asas — esperando o dono escolher"
       ],
       "atalho": false
     }

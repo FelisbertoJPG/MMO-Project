@@ -276,6 +276,30 @@ export function rigidaNasMarcas(corpo, { pos, idx, ossoDe, peso, nomes }, graus,
 }
 
 /**
+ * DESLIGAR O BRAÇO (29/11/2026; o dono, depois do "evitar de distorcer" piorar: "o ideal seria ir aonde que tá distorcendo e sei lá
+ * desligar"): nos pontos dos triângulos `marcados` (ou em TODOS, com `marcados` null) o peso dos ossos do braço sai — ficam só os do
+ * tronco, na mesma proporção (sem nenhum do tronco, a clavícula do lado). Nos braços baixados `graus` cada ponto fica onde estava, e na
+ * pose T também (o braço não o move mais). Nenhum triângulo sai. Devolve { pos, ossoDe, peso, pontos }.
+ */
+export function semBraco(corpo, { pos, idx, ossoDe, peso, nomes }, graus, marcados = null) {
+  const sL = corpo.ossos.ArmL[0], lado = (n) => { const o = corpo.ossos[n]; return !o || /^Collar/.test(n) ? 0 : o[0] >= sL - 0.1 ? 1 : o[0] <= -sL + 0.1 ? -1 : 0; };
+  const ld = nomes.map(lado), X = bracosAbaixo(corpo, pos, ossoDe, peso, nomes, graus);
+  const T = Float32Array.from(pos), O = Uint8Array.from(ossoDe), W = Uint8Array.from(peso);
+  const pontos = marcados ? new Set(marcados.flatMap((t) => [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]])) : new Set(Array.from({ length: pos.length / 3 }, (_, v) => v));
+  const clavicula = (s) => Math.max(0, nomes.indexOf(s > 0 ? 'CollarL' : 'CollarR'));
+  for (const v of pontos) {
+    let s = 0;
+    const fica = [];
+    for (let k = 0; k < 4; k++) { const o = ossoDe[v * 4 + k], w = peso[v * 4 + k]; if (!w) continue; if (ld[o]) s = ld[o]; else fica.push([o, w]); }
+    const soma = fica.reduce((a, [, w]) => a + w, 0);
+    if (!soma) { O.set([clavicula(s || Math.sign(pos[v * 3]) || 1), 0, 0, 0], v * 4); W.set([255, 0, 0, 0], v * 4); }
+    else { let resto = 255; for (let k = 0; k < 4; k++) { const [o, w] = fica[k] ?? [0, 0], b = k === fica.length - 1 ? resto : k < fica.length ? Math.round(w / soma * 255) : 0; O[v * 4 + k] = o; W[v * 4 + k] = b; resto -= b; } }
+    T.set(pt(X, v), v * 3);
+  }
+  return { pos: T, ossoDe: O, peso: W, pontos: pontos.size };
+}
+
+/**
  * A PELE QUE UMA ARMADURA GRAVADA ESCONDE (28/11/2026; o dono: "ele tá com a malha do peito por cima da malha da armadura (aquele problema
  * das layers)"): a `peleCoberta` na pose T e de braços baixados `graus` (a da hora de salvar), com o `dentro` largo — a pele que passa na
  * frente da peça com ela logo atrás (o peito saltado do corpo por cima da peça encaixada à mão) some; a margem da borda fica. O resto do
