@@ -38,3 +38,7 @@ Decisão revista: **não apague a antiga**. Escreva uma nova e ponha no topo da 
 | 2026-11-26 | [Orc e Elfo saem do jogo](2026-11-26-orc-e-elfo-saem.md) |
 | 2026-11-27 | [O fluxo de toda tarefa: o padrão do devleor, adaptado](2026-11-27-fluxo-de-toda-tarefa.md) |
 | 2026-11-27 | [O Lubelion fica no Three.js, por ora (não vai para o Godot)](2026-11-27-fica-no-threejs.md) |
+| 2026-11-28 | [A armadura de arquivo é a camada 1: desenhada na frente da pele onde encostam](2026-11-28-camada-das-armaduras.md) |
+| 2026-11-28 | [A aba Armaduras tem um caminho só; o resto numa caixa fechada](2026-11-28-um-caminho-na-aba-armaduras.md) |
+| 2026-11-29 | [Todo caminho de gravar armadura segue as mesmas regras; a malha do dono não perde triângulo](2026-11-29-regras-de-armadura-em-todo-caminho.md) |
+| 2026-11-29 | [O fluxo de toda tarefa vira a regra primária; erro anotado não se repete](2026-11-29-regra-primaria.md) |

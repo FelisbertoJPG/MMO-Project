@@ -1,0 +1,22 @@
+# Toda forma de gravar armadura segue as mesmas regras, e a malha do dono não perde triângulo
+
+- **Data:** 2026-11-29 · **Commit:** 15c155a (T-014), ba63ebe (T-015) e 0f181e7 (T-016) · **Área:** `corpo-e-animacao`
+- **Decidido:**
+  - **Os três jeitos de gravar armadura seguem as mesmas regras:** o `vestir.mjs`, o `gravar.mjs` (o "Salvar armadura" e o "vestir no esqueleto") e o `da-colagem.mjs` (o "virar armadura").
+    - **A pele debaixo da peça some.** Vale a que fica inteira debaixo dela e a que passa na frente com a peça logo atrás, medida na pose T e de braços baixados (`escondeDaArmadura`).
+    - **A armadura é da camada 1.**
+  - **No Salvar armadura, a peça fica rígida no tronco.** Cada ponto segue o braço ou o tronco, sem meio-termo largo (`rigidaNoTronco`), e a pose T é calculada de novo pela conta direta. Assim a armadura não estica quando o braço abre, e de braços baixados fica onde o dono a pôs.
+  - **Nenhum triângulo sai da peça que o dono montou** sem ele pedir.
+  - **Regra nova de armadura entra nos três caminhos.**
+- **Por quê:**
+  - Sobre a pele que ficava por cima: "eu já tinha pedido isso, e não foi uma vez só, eu mandei que as malhas abaixo do peitoral sumissem, o certo era deixarem de existir". A regra estava só no `vestir.mjs`.
+  - Sobre o peitoral esticando: "o peitoral tá esticando uma região que não deveria quando os braços abrem".
+  - Depois que eu cortei os triângulos que esticavam: "ao invés de só impedir de distorcer tu removeu a área e criou um rombo na armadura… só impede a região que tu removeu de distorcer junto do personagem, tipo pelo menos esticar aquelas asas".
+- **Descartado:**
+  - **Cortar o "sovaco colado" na armadura do dono** (triângulos com área acima de 2,5× ou aresta acima de 1,8× na pose T). Abriu um rombo. Esse corte segue só no `vestir.mjs`, na peça que eu monto, onde o dono aprovou.
+  - **Deixar cada caminho com uma regra diferente.**
+- **O que muda:**
+  - **`pele.mjs`:** `bracosAbaixo`, `escondeDaArmadura` e `rigidaNoTronco`.
+  - **`gravar.mjs`:** ganhou `--refazer <id>`.
+  - **`da-colagem.mjs`.**
+  - **Onde a regra está escrita:** no `CLAUDE.md`, no item "Armadura de MALHA PRONTA", e na base `corpo-e-animacao`.

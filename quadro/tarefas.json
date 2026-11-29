@@ -1,5 +1,5 @@
 {
-  "proximo": 17,
+  "proximo": 18,
   "tarefas": [
     {
       "id": "T-001",
@@ -244,6 +244,21 @@
       "fechada": "2026-11-29",
       "notas": [
         "gravar.mjs não apaga mais nenhum triângulo; a Peitoral de couro vestido de volta com 946, só os ossos rígidos no tronco (62 esticam na T, eram 149)"
+      ],
+      "atalho": false
+    },
+    {
+      "id": "T-017",
+      "titulo": "Regra primária no CLAUDE.md: o fluxo de toda tarefa não se pula, e erro anotado não se repete",
+      "pedido": "eu quero que tu marque como regra primaria no claude.md pra nunca mais pular. Pq muita coisa n teria dado errado se ja tivesse seguindo o planejamento e decisões, tipo o mesmo erro 2x é inadimissivel apartir do momento q tu anota e aprende com eles",
+      "area": "processo",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-11-29",
+      "fechada": "2026-11-29",
+      "notas": [
+        "CLAUDE.md: a REGRA PRIMÁRIA no topo (cartão antes, ler base/decisões/memórias, skill e ferramentas do dono, não desfazer o trabalho dele, não afirmar o que não conferiu, decisão no mesmo commit, erro anotado)",
+        "planejamento/decisoes: a regra primária e as três decisões da sessão que tinham sido puladas (camada, caminho único da aba Armaduras, regras de armadura em todo caminho)"
       ],
       "atalho": false
     }
