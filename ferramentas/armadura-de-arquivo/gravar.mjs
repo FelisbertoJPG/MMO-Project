@@ -5,14 +5,15 @@
 // aqui se confere, se mede a pele que ela esconde e se grava (pele.mjs `gravarArmadura`: o arquivo e a lista).
 //   node ferramentas/armadura-de-arquivo/gravar.mjs <entrada.json>
 //   entrada: { nome, corpo, lugar, conjunto, nomes, pos (cm), idx, cor (rgb por triângulo, 0–255), ossoDe, peso (4 por ponto), esconde?, bracos? }
-//   node ferramentas/armadura-de-arquivo/gravar.mjs --refazer <id> [--bracos 70]   (a gravada: a pele escondida e a camada de novo)
+//   node ferramentas/armadura-de-arquivo/gravar.mjs --refazer <id> [--bracos 70] [--rigidos <meios.json>]   (a gravada: a pele escondida e a camada de novo;
+//   `--rigidos`: os triângulos com o meio (cm, na pose T dela) num desses ficam RÍGIDOS — o "evitar de distorcer" do dono, pele.mjs `rigidaNasMarcas`)
 // (28/11/2026, o dono: "a malha do peito por cima da malha da armadura (aquele problema das layers)": toda armadura gravada aqui é da
 // CAMADA 1 — desenhada na frente da pele onde as duas se encostam — e esconde a pele que fica debaixo dela ou na frente dela com ela logo
 // atrás, na pose T e de braços baixados `bracos` graus, a pose da hora de salvar — pele.mjs `escondeDaArmadura`)
 // A última linha da saída é um JSON { ok, id, arquivo, triangulos, substituidas } (a rota do editor a lê).
 import fs from 'node:fs';
 import path from 'node:path';
-import { RAIZ, LUGARES, idDoNome, ID_VALIDO, gravarArmadura, lerCorpo, escondeDaArmadura, rigidaNoTronco } from './pele.mjs';
+import { RAIZ, LUGARES, idDoNome, ID_VALIDO, gravarArmadura, lerCorpo, escondeDaArmadura, rigidaNoTronco, rigidaNasMarcas } from './pele.mjs';
 
 const falhar = (m) => { console.error(`[armadura] ${m}`); console.log(JSON.stringify({ ok: false, erro: m })); process.exit(1); };
 const args = process.argv.slice(2), opcao = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
@@ -49,7 +50,19 @@ let peca = { pos: Float32Array.from(e.pos), idx: Uint32Array.from(e.idx), ossoDe
 const cor = Uint8Array.from(e.cor);
 // (RÍGIDA NO TRONCO: só os OSSOS mudam — nenhum triângulo sai da peça; 29/11/2026, o dono, depois de eu tirar o "sovaco colado" da
 // armadura dele e abrir um rombo: "ao invés de só impedir de distorcer tu removeu a área". A malha é do dono: aqui nada se apaga)
-if (graus >= 30 && (refazendo || (Number.isFinite(e.bracos) && e.bracos >= 30))) { const r = rigidaNoTronco(corpo, peca, graus); peca = { ...peca, pos: r.pos, ossoDe: r.ossoDe, peso: r.peso }; }
+if (opcao('--rigidos')) {
+  // (EVITAR DE DISTORCER: só os marcados mudam — o resto da peça fica como está)
+  let meios = [];
+  try { meios = JSON.parse(fs.readFileSync(opcao('--rigidos'), 'utf8')); } catch (err) { falhar(`não li os rígidos: ${err.message}`); }
+  const marcados = [];
+  for (let t = 0; t < peca.idx.length / 3; t++) {
+    const c = [0, 1, 2].map((k) => (peca.pos[peca.idx[t * 3] * 3 + k] + peca.pos[peca.idx[t * 3 + 1] * 3 + k] + peca.pos[peca.idx[t * 3 + 2] * 3 + k]) / 3);
+    if (meios.some((m) => Math.abs(m[0] - c[0]) < 0.02 && Math.abs(m[1] - c[1]) < 0.02 && Math.abs(m[2] - c[2]) < 0.02)) marcados.push(t);
+  }
+  const r = rigidaNasMarcas(corpo, peca, graus, marcados);
+  peca = { ...peca, pos: r.pos, ossoDe: r.ossoDe, peso: r.peso };
+  console.log(`[armadura] evitar de distorcer: ${marcados.length} de ${meios.length} marcados achados; regiões rígidas: ${r.regioes.map((x) => `${x.triangulos} triângulos em ${x.osso}`).join(', ')}`);
+} else if (graus >= 30 && (refazendo || (Number.isFinite(e.bracos) && e.bracos >= 30))) { const r = rigidaNoTronco(corpo, peca, graus); peca = { ...peca, pos: r.pos, ossoDe: r.ossoDe, peso: r.peso }; }
 const medida = escondeDaArmadura(corpo, peca, { graus });
 const esconde = [...new Set([...(e.esconde ?? []), ...medida])].sort((a, b) => a - b);
 let g;

@@ -1,5 +1,5 @@
 {
-  "proximo": 18,
+  "proximo": 19,
   "tarefas": [
     {
       "id": "T-001",
@@ -259,6 +259,21 @@
       "notas": [
         "CLAUDE.md: a REGRA PRIMÁRIA no topo (cartão antes, ler base/decisões/memórias, skill e ferramentas do dono, não desfazer o trabalho dele, não afirmar o que não conferiu, decisão no mesmo commit, erro anotado)",
         "planejamento/decisoes: a regra primária e as três decisões da sessão que tinham sido puladas (camada, caminho único da aba Armaduras, regras de armadura em todo caminho)"
+      ],
+      "atalho": false
+    },
+    {
+      "id": "T-018",
+      "titulo": "\"Evitar de distorcer\": as malhas marcadas no peitoral do dono não esticam",
+      "pedido": "criei uma marcação: evitar de distorcer, aplica exztamente isso nessas malhas pra eu ver como vai ficar, qualquer coisa peço um retorno na tarefa",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-11-29",
+      "fechada": "2026-11-29",
+      "notas": [
+        "gravar.mjs --rigidos + pele.mjs rigidaNasMarcas: 46 marcados, cada região num osso (ArmL 16, ArmR 26, CollarR 4); nenhum triângulo sai",
+        "na pose T as abas sobem rígidas com o braço e o esticão vai para os vizinhos (74 esticam; eram 62); o retorno: o arquivo do commit 0f181e7"
       ],
       "atalho": false
     }

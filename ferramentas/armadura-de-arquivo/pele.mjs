@@ -241,6 +241,41 @@ export function rigidaNoTronco(corpo, { pos, ossoDe, peso, nomes }, graus) {
 }
 
 /**
+ * EVITAR DE DISTORCER (29/11/2026; o dono marcou na armadura dele "evitar de distorcer": "aplica exatamente isso nessas malhas"): os
+ * triângulos `marcados` (os números na armadura) viram RÍGIDOS — cada região ligada deles segue UM osso só, o que mais pesa nela (como o
+ * "quebrar osso" da aba: rígida, sem deformar por dentro). Nos braços baixados `graus` (onde o dono a pôs) cada ponto fica onde estava; a
+ * pose T sai de novo para eles (o do braço sobe inteiro com o braço; o do tronco fica). Os outros pontos não mudam. Nenhum triângulo sai.
+ * Devolve { pos, ossoDe, peso, regioes: [{ triangulos, osso }] }.
+ */
+export function rigidaNasMarcas(corpo, { pos, idx, ossoDe, peso, nomes }, graus, marcados) {
+  const sL = corpo.ossos.ArmL[0], lado = (n) => { const o = corpo.ossos[n]; return !o || /^Collar/.test(n) ? 0 : o[0] >= sL - 0.1 ? 1 : o[0] <= -sL + 0.1 ? -1 : 0; };
+  const X = bracosAbaixo(corpo, pos, ossoDe, peso, nomes, graus), q = graus * Math.PI / 180;
+  const T = Float32Array.from(pos), O = Uint8Array.from(ossoDe), W = Uint8Array.from(peso);
+  // as regiões: os triângulos marcados ligados por um ponto (o mesmo lugar conta como o mesmo ponto)
+  const chave = (v) => `${pos[v * 3].toFixed(3)},${pos[v * 3 + 1].toFixed(3)},${pos[v * 3 + 2].toFixed(3)}`, pai = new Map();
+  const raiz = (k) => { while (pai.get(k) !== k) k = pai.get(k); return k; };
+  for (const t of marcados) for (let q2 = 0; q2 < 3; q2++) { const k = chave(idx[t * 3 + q2]); if (!pai.has(k)) pai.set(k, k); }
+  for (const t of marcados) { const a = raiz(chave(idx[t * 3])); for (let q2 = 1; q2 < 3; q2++) pai.set(raiz(chave(idx[t * 3 + q2])), a); }
+  const regioes = new Map();
+  for (const t of marcados) { const r = raiz(chave(idx[t * 3])); if (!regioes.has(r)) regioes.set(r, { tris: [], pontos: new Set() }); const g = regioes.get(r); g.tris.push(t); for (let q2 = 0; q2 < 3; q2++) g.pontos.add(idx[t * 3 + q2]); }
+  const saida = [];
+  for (const g of regioes.values()) {
+    const soma = new Map();
+    for (const v of g.pontos) for (let k = 0; k < 4; k++) soma.set(ossoDe[v * 4 + k], (soma.get(ossoDe[v * 4 + k]) ?? 0) + peso[v * 4 + k]);
+    const osso = [...soma].sort((a, b) => b[1] - a[1])[0][0], s = lado(nomes[osso]);
+    for (const v of g.pontos) {
+      O.set([osso, 0, 0, 0], v * 4); W.set([255, 0, 0, 0], v * 4);
+      const p = pt(X, v);
+      if (!s) { T.set(p, v * 3); continue; }
+      const [cx, cy] = corpo.ossos[s > 0 ? 'ArmL' : 'ArmR'], c = Math.cos(q * s), si = Math.sin(q * s), x = p[0] - cx, y = p[1] - cy;
+      T.set([cx + c * x - si * y, cy + si * x + c * y, p[2]], v * 3);
+    }
+    saida.push({ triangulos: g.tris.length, osso: nomes[osso] });
+  }
+  return { pos: T, ossoDe: O, peso: W, regioes: saida };
+}
+
+/**
  * A PELE QUE UMA ARMADURA GRAVADA ESCONDE (28/11/2026; o dono: "ele tá com a malha do peito por cima da malha da armadura (aquele problema
  * das layers)"): a `peleCoberta` na pose T e de braços baixados `graus` (a da hora de salvar), com o `dentro` largo — a pele que passa na
  * frente da peça com ela logo atrás (o peito saltado do corpo por cima da peça encaixada à mão) some; a margem da borda fica. O resto do
