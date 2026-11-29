@@ -12,7 +12,7 @@
 // A última linha da saída é um JSON { ok, id, arquivo, triangulos, substituidas } (a rota do editor a lê).
 import fs from 'node:fs';
 import path from 'node:path';
-import { RAIZ, LUGARES, idDoNome, ID_VALIDO, gravarArmadura, lerCorpo, escondeDaArmadura } from './pele.mjs';
+import { RAIZ, LUGARES, idDoNome, ID_VALIDO, gravarArmadura, lerCorpo, escondeDaArmadura, rigidaNoTronco } from './pele.mjs';
 
 const falhar = (m) => { console.error(`[armadura] ${m}`); console.log(JSON.stringify({ ok: false, erro: m })); process.exit(1); };
 const args = process.argv.slice(2), opcao = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
@@ -42,15 +42,31 @@ if (!inteiros(e.ossoDe, e.nomes.length - 1) || e.ossoDe.length !== nv * 4 || !in
 if (e.esconde != null && !inteiros(e.esconde, 1e7)) falhar('o esconde');
 // (a pele que ela esconde: a que veio — o ESCONDER NO CORPO da aba — mais a medida aqui, na pose T e na da hora de salvar)
 const graus = Number.isFinite(e.bracos) && e.bracos >= 30 && e.bracos <= 90 ? e.bracos : 70;   // (salva na pose T ou quase: os braços baixados medidos a 70°, a pose do jogo parado)
-const peca = { pos: Float32Array.from(e.pos), idx: Uint32Array.from(e.idx), ossoDe: Uint8Array.from(e.ossoDe), peso: Uint8Array.from(e.peso), nomes: e.nomes };
-const medida = escondeDaArmadura(lerCorpo(e.corpo), peca, { graus });
+const corpo = lerCorpo(e.corpo);
+let peca = { pos: Float32Array.from(e.pos), idx: Uint32Array.from(e.idx), ossoDe: Uint8Array.from(e.ossoDe), peso: Uint8Array.from(e.peso), nomes: e.nomes };
+// (RÍGIDA NO TRONCO — pele.mjs `rigidaNoTronco`: cada ponto do braço ou do tronco, a pose T de novo — o couro não estica quando o braço abre;
+// só se ela foi salva de braços baixados: na pose T já está como o dono a pôs)
+let cor = Uint8Array.from(e.cor), sovaco = 0;
+if (graus >= 30 && (refazendo || (Number.isFinite(e.bracos) && e.bracos >= 30))) {
+  const r = rigidaNoTronco(corpo, peca, graus);
+  // (O SOVACO COLADO — a malha da Meshy é fechada: a ombreira presa à lateral do tronco por baixo; subindo a ombreira, os triângulos dessa
+  // ligação viravam abas esticadas. Os que ficam mais de 2,5× maiores na pose T que nos braços baixados saem, como no vestir.mjs)
+  const area = (P, i) => { const v = [0, 1, 2].map((k) => [P[peca.idx[i + k] * 3], P[peca.idx[i + k] * 3 + 1], P[peca.idx[i + k] * 3 + 2]]), a = v[1].map((x, k) => x - v[0][k]), b = v[2].map((x, k) => x - v[0][k]); return Math.hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]) / 2; };
+  // (… e os que esticam no COMPRIMENTO — a maior aresta mais de 1,8× —: as lascas finas debaixo da ombreira, que crescem pouco em área)
+  const aresta = (P, i) => Math.max(...[[0, 1], [1, 2], [2, 0]].map(([a, b]) => Math.hypot(...[0, 1, 2].map((k) => P[peca.idx[i + a] * 3 + k] - P[peca.idx[i + b] * 3 + k]))));
+  const fica = []; for (let i = 0; i < peca.idx.length; i += 3) if (area(r.pos, i) <= 2.5 * area(r.baixo, i) + 0.5 && aresta(r.pos, i) <= 1.8 * aresta(r.baixo, i) + 0.5) fica.push(i / 3);
+  sovaco = peca.idx.length / 3 - fica.length;
+  peca = { ...peca, pos: r.pos, ossoDe: r.ossoDe, peso: r.peso, idx: Uint32Array.from(fica.flatMap((t) => [peca.idx[t * 3], peca.idx[t * 3 + 1], peca.idx[t * 3 + 2]])) };
+  cor = Uint8Array.from(fica.flatMap((t) => [cor[t * 3], cor[t * 3 + 1], cor[t * 3 + 2]]));
+}
+const medida = escondeDaArmadura(corpo, peca, { graus });
 const esconde = [...new Set([...(e.esconde ?? []), ...medida])].sort((a, b) => a - b);
 let g;
 try {
   g = gravarArmadura({
     id, rotulo: nome, corpo: e.corpo, lugar: e.lugar, conjunto: e.conjunto, de: `a aba Armaduras do editor, "Salvar armadura" (ferramentas/armadura-de-arquivo/gravar.mjs${refazendo ? ' --refazer' : ''})`,
-    nomes: e.nomes, pos: peca.pos, idx: peca.idx, cor: Uint8Array.from(e.cor), ossoDe: peca.ossoDe, peso: peca.peso, esconde: esconde.length ? esconde : null, camada: 1,
+    nomes: e.nomes, pos: peca.pos, idx: peca.idx, cor, ossoDe: peca.ossoDe, peso: peca.peso, esconde: esconde.length ? esconde : null, camada: 1,
   });
 } catch (err) { falhar(err.message); }
-console.log(`[armadura] "${nome}": ${g.arquivo} — ${e.idx.length / 3} triângulos no corpo ${e.corpo}, veste arm${e.conjunto}_${e.lugar}, camada 1, esconde ${esconde.length} triângulos da pele (braços a ${graus}° e pose T)${g.substituidas.length ? ` (saíram da lista: ${g.substituidas.join(', ')})` : ''}`);
-console.log(JSON.stringify({ ok: true, id, arquivo: g.arquivo, triangulos: e.idx.length / 3, substituidas: g.substituidas }));
+console.log(`[armadura] "${nome}": ${g.arquivo} — ${peca.idx.length / 3} triângulos no corpo ${e.corpo}, veste arm${e.conjunto}_${e.lugar}, camada 1, esconde ${esconde.length} triângulos da pele (braços a ${graus}° e pose T)${sovaco ? `, ${sovaco} triângulos esticados do sovaco colado fora (área > 2,5× ou aresta > 1,8×)` : ''}${g.substituidas.length ? ` (saíram da lista: ${g.substituidas.join(', ')})` : ''}`);
+console.log(JSON.stringify({ ok: true, id, arquivo: g.arquivo, triangulos: peca.idx.length / 3, substituidas: g.substituidas }));

@@ -212,6 +212,35 @@ export function bracosAbaixo(corpo, P, ossoDe, peso, nomes, graus) {
 }
 
 /**
+ * A PEÇA RÍGIDA NO TRONCO (29/11/2026; o dono: "o peitoral tá esticando uma região que não deveria quando os braços abrem; na T pose
+ * consigo observar bem"): os pesos copiados da pele deixam as costas e o peito perto do sovaco meio braço, meio tronco — a pele estica
+ * quando o braço abre, o couro não pode. Na pose da hora de salvar (`graus`), cada ponto vira do braço OU do tronco (o peso do braço
+ * afiado: abaixo de 0,3 fica no tronco, acima de 0,7 vai inteiro, a costura estreita) e a pose T sai de novo, pela conta DIRETA (o braço
+ * subindo o ponto pelo peso novo): nos braços baixados a peça fica onde o dono a pôs; na pose T, sem esticar.
+ * Devolve { pos (a pose T nova), ossoDe, peso, baixo (a peça nos braços baixados, onde o dono a pôs) }.
+ */
+export function rigidaNoTronco(corpo, { pos, ossoDe, peso, nomes }, graus) {
+  const sL = corpo.ossos.ArmL[0], lado = (n) => { const o = corpo.ossos[n]; return !o || /^Collar/.test(n) ? 0 : o[0] >= sL - 0.1 ? 1 : o[0] <= -sL + 0.1 ? -1 : 0; };
+  const ld = nomes.map(lado), X = bracosAbaixo(corpo, pos, ossoDe, peso, nomes, graus), q = graus * Math.PI / 180;
+  const afiar = (w) => { const x = Math.min(1, Math.max(0, (w - 0.3) / 0.4)); return x * x * (3 - 2 * x); };
+  const T = new Float32Array(pos.length), O = Uint8Array.from(ossoDe), W = new Uint8Array(peso.length);
+  for (let v = 0; v < pos.length / 3; v++) {
+    let s = 0, w = 0;
+    for (let k = 0; k < 4; k++) { const l = ld[ossoDe[v * 4 + k]]; if (l) { s = l; w += peso[v * 4 + k] / 255; } }
+    const w2 = afiar(w), p = pt(X, v);
+    // (os pesos novos: os do braço vezes w2/w, os do tronco vezes (1 − w2)/(1 − w); somam 255)
+    const f = (k) => (ld[ossoDe[v * 4 + k]] ? (w > 0 ? w2 / w : 0) : (w < 1 ? (1 - w2) / (1 - w) : 0)) * peso[v * 4 + k];
+    const nv = [0, 1, 2, 3].map(f), soma = nv.reduce((a, b) => a + b, 0) || 1;
+    let resto = 255;
+    for (let k = 0; k < 4; k++) { const b = k === 3 ? resto : Math.round(nv[k] / soma * 255); W[v * 4 + k] = b; resto -= b; }
+    if (!s || !w2) { T.set(p, v * 3); continue; }
+    const [cx, cy] = corpo.ossos[s > 0 ? 'ArmL' : 'ArmR'], c = Math.cos(q * s), si = Math.sin(q * s), x = p[0] - cx, y = p[1] - cy;
+    T.set([p[0] + w2 * (cx + c * x - si * y - p[0]), p[1] + w2 * (cy + si * x + c * y - p[1]), p[2]], v * 3);
+  }
+  return { pos: T, ossoDe: O, peso: W, baixo: X };
+}
+
+/**
  * A PELE QUE UMA ARMADURA GRAVADA ESCONDE (28/11/2026; o dono: "ele tá com a malha do peito por cima da malha da armadura (aquele problema
  * das layers)"): a `peleCoberta` na pose T e de braços baixados `graus` (a da hora de salvar), com o `dentro` largo — a pele que passa na
  * frente da peça com ela logo atrás (o peito saltado do corpo por cima da peça encaixada à mão) some; a margem da borda fica. O resto do

@@ -1,5 +1,5 @@
 {
-  "proximo": 15,
+  "proximo": 16,
   "tarefas": [
     {
       "id": "T-001",
@@ -215,6 +215,21 @@
       "notas": [
         "editor: btn-salvar-armadura → abrirVestirNoEsqueleto, manda os braços",
         "gravar.mjs e da-colagem.mjs: escondeDaArmadura + camada 1; --refazer; a do dono refeita: 226 escondidos, 0 à mostra"
+      ],
+      "atalho": false
+    },
+    {
+      "id": "T-015",
+      "titulo": "O peitoral não estica quando os braços abrem; o botão Salvar armadura no topo do editor; o marcar na armadura com camada",
+      "pedido": "percebi um probloema, o peeitoral ta esticando uma região q n deveria quando os braços abrem. Na T pose consigo observar bem. Alem disso n tem o botão la, e eu ja reinciei o servidor e n tem o botão de [salvar armadura]",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-11-29",
+      "fechada": "2026-11-29",
+      "notas": [
+        "gravar.mjs: rigidaNoTronco + sovaco colado fora (área 2,5× / aresta 1,8×); a do dono refeita: 149 → poucos esticando, 0 à mostra",
+        "editor: Salvar armadura na barra do Editor de Personagem (a da página fica escondida dentro dele); o amarelo do marcar com comCamada"
       ],
       "atalho": false
     }
