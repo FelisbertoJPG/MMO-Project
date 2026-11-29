@@ -1,5 +1,5 @@
 {
-  "proximo": 23,
+  "proximo": 24,
   "tarefas": [
     {
       "id": "T-001",
@@ -336,6 +336,21 @@
         "erro meu do T-015: o último dos 4 pesos levava a sobra; −1 no Uint8 virou 255 → os pontos 1 e 273 (ponta dos ombros) somavam 511 e subiam ao animar",
         "pele.mjs em255 (sobra no maior) em rigidaNoTronco, semBraco, pesosPelaPele; trava no gravarArmadura; o editor (vestir no esqueleto) também",
         "armadura do dono: só o peso dos pontos 1 e 273 mudou (tudo no tronco); não visto no jogo"
+      ],
+      "atalho": false,
+      "fechada": "2026-11-29"
+    },
+    {
+      "id": "T-023",
+      "titulo": "Publicar o peitoral de couro do dono como a armadura do Masculino no jogo",
+      "pedido": "tá pronta a armadura então. Pode subir ela como a armadura do player masculino em jogo",
+      "area": "servidor-e-publicacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-11-29",
+      "notas": [
+        "o peitoral-de-couro-vestido já estava na lista e no git como arm1_peito do masculino3 (a Túnica do Batedor); subiu a versao 2026-11-29.1 para todos recarregarem",
+        "não visto no jogo publicado"
       ],
       "atalho": false,
       "fechada": "2026-11-29"
