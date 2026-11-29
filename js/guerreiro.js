@@ -427,7 +427,7 @@ export function comCamada(m) {
   m.onBeforeCompile = (s, r) => {
     antes?.call(m, s, r);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float camada;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nif ( camada > 0.0 ) { mvPosition.xyz += normalize( - mvPosition.xyz ) * camada * length( modelMatrix[ 0 ].xyz ); gl_Position = projectionMatrix * mvPosition; }');
+      .replace('#include <project_vertex>', '#include <project_vertex>\nif ( camada != 0.0 ) { mvPosition.xyz += normalize( - mvPosition.xyz ) * camada * length( modelMatrix[ 0 ].xyz ); gl_Position = projectionMatrix * mvPosition; }');
   };
   m.customProgramCacheKey = () => `${chave?.call(m) ?? ''}|camada`;
   m.needsUpdate = true;
@@ -484,11 +484,16 @@ function geometriaFundida(chave, pecas, ordem, raca = null, inversos = null, elm
     peles: fixaCorpo ? [[doCorpo - fixaCorpo, doCorpo]] : (() => { const l = []; let de = 0; lista.forEach((g, i) => { const n = g.attributes.position.count; if (/^head(_tingido)?$/.test(pecas[i].name)) l.push([de, de + n]); de += n; }); return l; })(),
   } : null;
   let geo = (cabelo && mergeGeometries([...lista, cabelo])) || (mergeGeometries(lista) ?? null);
-  // (a CAMADA de cada peça — `comCamada`, acima: a armadura de arquivo com camada leva os cm dela em cada ponto; o resto, 0)
-  if (geo && pecas.some((p) => p.camada > 0)) {
+  // (a CAMADA de cada peça — `comCamada`, acima: a armadura de arquivo com camada leva os cm dela em cada ponto; o resto, 0 — e a PELE
+  // que uma armadura vestida manda PARA TRÁS (`atras`, os triângulos dela no arquivo do corpo, `atrasCm`): negativa, desenhada mais longe da
+  // câmera — a ponta dela que atravessa a peça some atrás da peça, e o resto, fora da peça, aparece como sempre; 29/11/2026, o dono: "uma
+  // malha extensa, começa numa região que não tem armadura e atravessa a armadura, então essa ponta que atravessa pode desaparecer")
+  if (geo && pecas.some((p) => p.camada > 0 || p.atras?.length)) {
     const c = new Float32Array(geo.attributes.position.count);
     let de = 0;
     lista.forEach((g, i) => { const n = g.attributes.position.count; if (pecas[i].camada > 0) c.fill(pecas[i].camada * CM_DA_CAMADA, de, de + n); de += n; });
+    const deCorpo = doCorpo - fixaCorpo;
+    if (fixaCorpo && !geo.index) for (const p of pecas) for (const t of p.atras ?? []) { const v = deCorpo + t * 3; if (v + 2 < doCorpo) c.fill(-(p.atrasCm || 4), v, v + 3); }
     geo.setAttribute('camada', new THREE.BufferAttribute(c, 1));
   }
   // (O COURO no corpo de arquivo — `moldarCouro`, abaixo: onde cada peça dele cai na fundida e os pontos dela como o guerreiro os tem)

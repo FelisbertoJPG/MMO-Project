@@ -408,7 +408,7 @@ export function pesosPelaPele(X, { id, vizinhos }, corpo, aPele, rigidos = new M
  * arquivo dela fica): é esta que veste o item agora. Devolve { arquivo, substituidas }. Com `previa` (um caminho), grava o mesmo
  * arquivo LÁ e não mexe no jogo nem na lista (a prévia do tamanho no editor).
  */
-export function gravarArmadura({ id, rotulo, corpo, lugar, conjunto, de, nomes, pos, idx, cor, ossoDe, peso, esconde = null, escondeCriados = null, camada = 0, previa = null }) {
+export function gravarArmadura({ id, rotulo, corpo, lugar, conjunto, de, nomes, pos, idx, cor, ossoDe, peso, esconde = null, escondeCriados = null, camada = 0, atras = null, atrasCm = 0, previa = null }) {
   if (!ID_VALIDO.test(id)) throw new Error(`id torto: ${id}`);
   if (!LUGARES.includes(lugar) || !Number.isInteger(conjunto) || conjunto < 1 || conjunto > 9) throw new Error('lugar ou conjunto torto');
   const pasta = path.join(RAIZ, 'assets/armaduras-de-arquivo'), cam = previa ? path.resolve(previa) : path.join(pasta, `${id}.json`);
@@ -423,6 +423,8 @@ export function gravarArmadura({ id, rotulo, corpo, lugar, conjunto, de, nomes, 
     ...(escondeCriados?.length ? { escondeCriados } : {}),
     // (a CAMADA: a peça vale na frente da pele onde as duas se encostam — guerreiro.js `comCamada`)
     ...(camada > 0 ? { camada } : {}),
+    // (a pele que ela manda PARA TRÁS no desenho — a ponta que atravessa a peça some atrás dela: o lugar no arquivo do corpo, Uint32, e os cm)
+    ...(atras?.length ? { atras: atras.length, atras32: para64(Uint32Array.from(atras)), atrasCm } : {}),
   }) + '\n');
   if (previa) return { arquivo: cam, substituidas: [] };
   const camLista = path.join(pasta, 'lista.json');

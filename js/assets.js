@@ -381,6 +381,8 @@ export async function carregarArmadurasDeArquivo(corpos) {
       // (a CAMADA: desenhada à frente da pele onde as duas se encostam — guerreiro.js `comCamada`)
       // (sem o campo, a camada 1: toda armadura de arquivo fica na frente da pele onde as duas se encostam — 0 desliga)
       a.camada = Number.isInteger(j.camada) ? (j.camada > 0 && j.camada < 10 ? j.camada : 0) : 1;
+      // (a pele que ela manda PARA TRÁS no desenho — os triângulos no arquivo do corpo e quantos cm: guerreiro.js, a camada negativa)
+      if (typeof j.atras32 === 'string') { a.atras = de64(j.atras32, Uint32Array); a.atrasCm = Number(j.atrasCm) > 0 && Number(j.atrasCm) < 20 ? Number(j.atrasCm) : 4; }
       const nv = a.pos.length / 3;
       if (!LUGARES.includes(a.lugar) || !Number.isInteger(a.conjunto) || a.conjunto < 1 || a.conjunto > 9 || !Array.isArray(a.nomes)
         || a.cor.length !== a.idx.length || a.ossoDe.length !== nv * 4 || a.peso.length !== nv * 4 || a.idx.some((i) => i >= nv)) throw new Error('torto');

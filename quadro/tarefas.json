@@ -1,5 +1,5 @@
 {
-  "proximo": 21,
+  "proximo": 22,
   "tarefas": [
     {
       "id": "T-001",
@@ -306,6 +306,21 @@
         "pele.mjs espelharArmadura + gravar.mjs --espelhar +x|-x (os ossos trocam de lado: ArmL↔ArmR, Thumbl001↔Thumbr001…; a costura em x = 0)",
         "prévias: +x = 946 triângulos, limpo e simétrico; −x = 1048, com uma linha escura na costura do meio; 0 à mostra nas duas — esperando o dono escolher o lado",
         "o dono escolheu o lado +x: gravado (idêntico à prévia, mesmo md5), 946 triângulos, 220 da pele escondidos"
+      ],
+      "atalho": false
+    },
+    {
+      "id": "T-021",
+      "titulo": "A regra da camada na pele marcada que atravessa o peitoral do dono",
+      "pedido": "marquei um novo residual que é pedaços do peito q estão pra cima da armadura, só aplicar a regra de layer, pq é uma malha extensa, começa numa regi~~]ao q n tem armadura e atravessa a armadura, ent essa ponta q atravessa pode desaparrecer",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-11-29",
+      "fechada": "2026-11-29",
+      "notas": [
+        "os 6 triângulos do recado \"residual\" (arq 164, 270, 980, 981, 1426, 1859) vão 4 cm para trás no desenho com o peitoral do dono vestido (atras32/atrasCm; guerreiro.js camada negativa, comCamada com camada != 0)",
+        "a peça não mudou (pos/idx/cor/pesos/esconde iguais); não visto no editor nem no jogo"
       ],
       "atalho": false
     }

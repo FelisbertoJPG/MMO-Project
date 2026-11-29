@@ -8,7 +8,9 @@
 //   node ferramentas/armadura-de-arquivo/gravar.mjs --refazer <id> [--bracos 70] [--rigidos <meios.json>]   (a gravada: a pele escondida e a camada de novo;
 //   `--rigidos`: os triângulos com o meio (cm, na pose T dela) num desses ficam RÍGIDOS — o "evitar de distorcer" do dono, pele.mjs `rigidaNasMarcas`;
 //   `--sem-braco <meios.json | tudo>`: nesses (ou em todos) o braço não move mais a peça — pele.mjs `semBraco`; `--espelhar +x|-x`: fica esse
-//   lado e o outro é a cópia dele — pele.mjs `espelharArmadura`; `--previa <saida.json>`: grava só ali)
+//   lado e o outro é a cópia dele — pele.mjs `espelharArmadura`; `--atras <lugares.json> [--atras-cm 4]`: esses triângulos da pele (o lugar no
+//   arquivo do corpo) vão PARA TRÁS no desenho com ela vestida — a ponta que atravessa a peça some (guerreiro.js, a camada negativa);
+//   `--previa <saida.json>`: grava só ali)
 // (28/11/2026, o dono: "a malha do peito por cima da malha da armadura (aquele problema das layers)": toda armadura gravada aqui é da
 // CAMADA 1 — desenhada na frente da pele onde as duas se encostam — e esconde a pele que fica debaixo dela ou na frente dela com ela logo
 // atrás, na pose T e de braços baixados `bracos` graus, a pose da hora de salvar — pele.mjs `escondeDaArmadura`)
@@ -26,7 +28,7 @@ if (opcao('--refazer')) {
   try {
     const j = JSON.parse(fs.readFileSync(path.join(RAIZ, 'assets/armaduras-de-arquivo', `${refazendo}.json`), 'utf8'));
     const de64 = (s, T) => { const b = Buffer.from(s, 'base64'); return Array.from(new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))); };
-    e = { nome: j.rotulo ?? j.id, corpo: j.corpo, lugar: j.lugar, conjunto: j.conjunto, nomes: j.nomes, pos: de64(j.pos, Float32Array), idx: de64(j.idx32, Uint32Array), cor: de64(j.cor, Uint8Array), ossoDe: de64(j.ossoDe, Uint8Array), peso: de64(j.peso, Uint8Array), bracos: Number(opcao('--bracos') ?? 70) };
+    e = { nome: j.rotulo ?? j.id, corpo: j.corpo, lugar: j.lugar, conjunto: j.conjunto, nomes: j.nomes, pos: de64(j.pos, Float32Array), idx: de64(j.idx32, Uint32Array), cor: de64(j.cor, Uint8Array), ossoDe: de64(j.ossoDe, Uint8Array), peso: de64(j.peso, Uint8Array), bracos: Number(opcao('--bracos') ?? 70), ...(typeof j.atras32 === 'string' ? { atras: de64(j.atras32, Uint32Array), atrasCm: j.atrasCm } : {}) };
   } catch (err) { falhar(`não li a armadura ${refazendo}: ${err.message}`); }
 } else {
   try { e = JSON.parse(fs.readFileSync(args[0], 'utf8')); } catch (err) { falhar(`não li a entrada: ${err.message}`); }
@@ -85,14 +87,22 @@ if (opcao('--espelhar')) {
   const r = rigidaNasMarcas(corpo, peca, graus, marcados);
   peca = { ...peca, pos: r.pos, ossoDe: r.ossoDe, peso: r.peso };
   console.log(`[armadura] evitar de distorcer: ${marcados.length} de ${meios.length} marcados achados; regiões rígidas: ${r.regioes.map((x) => `${x.triangulos} triângulos em ${x.osso}`).join(', ')}`);
-} else if (graus >= 30 && (refazendo || (Number.isFinite(e.bracos) && e.bracos >= 30))) { const r = rigidaNoTronco(corpo, peca, graus); peca = { ...peca, pos: r.pos, ossoDe: r.ossoDe, peso: r.peso }; }
+} else if (opcao('--atras')) {
+  // (PARA TRÁS: a peça não muda — só a lista da pele que vai para trás no desenho, abaixo)
+} else if (graus >= 30 && !refazendo && Number.isFinite(e.bracos) && e.bracos >= 30) { const r = rigidaNoTronco(corpo, peca, graus); peca = { ...peca, pos: r.pos, ossoDe: r.ossoDe, peso: r.peso }; }
 const medida = escondeDaArmadura(corpo, peca, { graus });
+// (a pele PARA TRÁS: a que ela já tinha mais a do `--atras`)
+let atras = Array.isArray(e.atras) ? e.atras : [], atrasCm = Number(opcao('--atras-cm') ?? e.atrasCm ?? 4) || 4;
+if (opcao('--atras')) {
+  try { atras = [...new Set([...atras, ...JSON.parse(fs.readFileSync(opcao('--atras'), 'utf8')).filter((t) => Number.isInteger(t) && t >= 0 && t < corpo.I.length / 3)])].sort((a, b) => a - b); } catch (err) { falhar(`não li ${opcao('--atras')}: ${err.message}`); }
+  console.log(`[armadura] para trás no desenho: ${atras.length} triângulos da pele, ${atrasCm} cm`);
+}
 const esconde = [...new Set([...(e.esconde ?? []), ...medida])].sort((a, b) => a - b);
 let g;
 try {
   g = gravarArmadura({
     previa: opcao('--previa'), id, rotulo: nome, corpo: e.corpo, lugar: e.lugar, conjunto: e.conjunto, de: `a aba Armaduras do editor, "Salvar armadura" (ferramentas/armadura-de-arquivo/gravar.mjs${refazendo ? ' --refazer' : ''})`,
-    nomes: e.nomes, pos: peca.pos, idx: peca.idx, cor, ossoDe: peca.ossoDe, peso: peca.peso, esconde: esconde.length ? esconde : null, camada: 1,
+    nomes: e.nomes, pos: peca.pos, idx: peca.idx, cor, ossoDe: peca.ossoDe, peso: peca.peso, esconde: esconde.length ? esconde : null, camada: 1, atras, atrasCm,
   });
 } catch (err) { falhar(err.message); }
 console.log(`[armadura] "${nome}": ${g.arquivo} — ${peca.idx.length / 3} triângulos no corpo ${e.corpo}, veste arm${e.conjunto}_${e.lugar}, camada 1, esconde ${esconde.length} triângulos da pele (braços a ${graus}° e pose T)${g.substituidas.length ? ` (saíram da lista: ${g.substituidas.join(', ')})` : ''}`);
