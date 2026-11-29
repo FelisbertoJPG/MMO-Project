@@ -283,12 +283,13 @@
       "pedido": "eita, ficou pior, vou tentar marcarr tudo q distorceu aqui, mas foi mto. Recado ficou como distorcido. O ideal seria ir aonde q ta distorcendo e sla desligar (?)",
       "area": "corpo-e-animacao",
       "quem": "sessão",
-      "etapa": "fazendo",
+      "etapa": "feito",
       "aberta": "2026-11-29",
-      "fechada": null,
+      "fechada": "2026-11-29",
       "notas": [
         "pele.mjs semBraco + gravar.mjs --sem-braco (marcados ou tudo) e --previa: três prévias, o jogo não mudou",
-        "op1 (sem braço nas 74 marcadas): 38 esticam, sem asas; op2 (sem braço em tudo): 0 esticam, as ombreiras não sobem; op3 (0f181e7): 62 e as asas — esperando o dono escolher"
+        "op1 (sem braço nas 74 marcadas): 38 esticam, sem asas; op2 (sem braço em tudo): 0 esticam, as ombreiras não sobem; op3 (0f181e7): 62 e as asas — esperando o dono escolher",
+        "o dono escolheu a opção 1: gravada (idêntica à prévia, mesmo md5); 38 esticam, sem asas, 0 à mostra"
       ],
       "atalho": false
     }
