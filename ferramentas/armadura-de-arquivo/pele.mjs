@@ -300,6 +300,48 @@ export function semBraco(corpo, { pos, idx, ossoDe, peso, nomes }, graus, marcad
 }
 
 /**
+ * ESPELHAR A ARMADURA JÁ VESTIDA (29/11/2026; o dono: "aplica um espelhamento na armadura já no corpo do player (a minha)"): fica o lado
+ * `lado` (1 = +x, a esquerda do boneco) — todo triângulo com algum ponto dele; o ponto do outro lado vai para x = 0, a costura — e o outro
+ * lado é a cópia espelhada: x → −x, a volta trocada (a face para fora), a mesma cor e os pesos no osso do outro lado (ArmL ↔ ArmR,
+ * Thumbl001 ↔ Thumbr001…). O corpo é simétrico (simetria.mjs), então a cópia veste o outro lado.
+ * Devolve { pos, idx, cor, ossoDe, peso, ficou, saiu } (triângulos do lado que ficou / do que foi trocado).
+ */
+export function espelharArmadura({ pos, idx, cor, ossoDe, peso, nomes }, lado = 1) {
+  const troca = { L: 'R', R: 'L', l: 'r', r: 'l' };
+  const par = nomes.map((n, i) => { const m = /(L|R|l|r)(\d*)$/.exec(n); if (!m) return i; const k = nomes.indexOf(n.slice(0, m.index) + troca[m[1]] + m[2]); return k >= 0 ? k : i; });
+  const P = [], O = [], W = [], I = [], C = [], novo = new Map();
+  const ponto = (v) => {
+    if (!novo.has(v)) {
+      let x = pos[v * 3];
+      if (x * lado < 0.05) x = 0;
+      novo.set(v, P.length / 3); P.push(x, pos[v * 3 + 1], pos[v * 3 + 2]);
+      for (let k = 0; k < 4; k++) { O.push(ossoDe[v * 4 + k]); W.push(peso[v * 4 + k]); }
+    }
+    return novo.get(v);
+  };
+  const nT = idx.length / 3;
+  let ficou = 0;
+  for (let t = 0; t < nT; t++) {
+    const vs = [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]];
+    if (!vs.some((v) => pos[v * 3] * lado > 0.05)) continue;
+    I.push(...vs.map(ponto)); C.push(cor[t * 3], cor[t * 3 + 1], cor[t * 3 + 2]); ficou++;
+  }
+  const n = P.length / 3, espelho = new Int32Array(n);
+  for (let v = 0; v < n; v++) {
+    if (P[v * 3] === 0) { espelho[v] = v; continue; }
+    espelho[v] = P.length / 3; P.push(-P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+    for (let k = 0; k < 4; k++) { O.push(par[O[v * 4 + k]]); W.push(W[v * 4 + k]); }
+  }
+  const metade = I.length;
+  for (let t = 0; t < metade; t += 3) {
+    if (P[I[t] * 3] === 0 && P[I[t + 1] * 3] === 0 && P[I[t + 2] * 3] === 0) continue;   // (deitado na costura: um só)
+    I.push(espelho[I[t]], espelho[I[t + 2]], espelho[I[t + 1]]);
+    C.push(C[t], C[t + 1], C[t + 2]);
+  }
+  return { pos: Float32Array.from(P), idx: Uint32Array.from(I), cor: Uint8Array.from(C), ossoDe: Uint8Array.from(O), peso: Uint8Array.from(W), ficou, saiu: nT - ficou };
+}
+
+/**
  * A PELE QUE UMA ARMADURA GRAVADA ESCONDE (28/11/2026; o dono: "ele tá com a malha do peito por cima da malha da armadura (aquele problema
  * das layers)"): a `peleCoberta` na pose T e de braços baixados `graus` (a da hora de salvar), com o `dentro` largo — a pele que passa na
  * frente da peça com ela logo atrás (o peito saltado do corpo por cima da peça encaixada à mão) some; a margem da borda fica. O resto do

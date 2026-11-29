@@ -1,5 +1,5 @@
 {
-  "proximo": 20,
+  "proximo": 21,
   "tarefas": [
     {
       "id": "T-001",
@@ -290,6 +290,21 @@
         "pele.mjs semBraco + gravar.mjs --sem-braco (marcados ou tudo) e --previa: três prévias, o jogo não mudou",
         "op1 (sem braço nas 74 marcadas): 38 esticam, sem asas; op2 (sem braço em tudo): 0 esticam, as ombreiras não sobem; op3 (0f181e7): 62 e as asas — esperando o dono escolher",
         "o dono escolheu a opção 1: gravada (idêntica à prévia, mesmo md5); 38 esticam, sem asas, 0 à mostra"
+      ],
+      "atalho": false
+    },
+    {
+      "id": "T-020",
+      "titulo": "Espelhar o peitoral do dono já vestido no player",
+      "pedido": "agora aplica um [espelhamento] na armadura ja no corpo do player (a minha)",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "fazendo",
+      "aberta": "2026-11-29",
+      "fechada": null,
+      "notas": [
+        "pele.mjs espelharArmadura + gravar.mjs --espelhar +x|-x (os ossos trocam de lado: ArmL↔ArmR, Thumbl001↔Thumbr001…; a costura em x = 0)",
+        "prévias: +x = 946 triângulos, limpo e simétrico; −x = 1048, com uma linha escura na costura do meio; 0 à mostra nas duas — esperando o dono escolher o lado"
       ],
       "atalho": false
     }

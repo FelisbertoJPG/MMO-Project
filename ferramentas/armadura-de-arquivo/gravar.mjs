@@ -7,14 +7,15 @@
 //   entrada: { nome, corpo, lugar, conjunto, nomes, pos (cm), idx, cor (rgb por triângulo, 0–255), ossoDe, peso (4 por ponto), esconde?, bracos? }
 //   node ferramentas/armadura-de-arquivo/gravar.mjs --refazer <id> [--bracos 70] [--rigidos <meios.json>]   (a gravada: a pele escondida e a camada de novo;
 //   `--rigidos`: os triângulos com o meio (cm, na pose T dela) num desses ficam RÍGIDOS — o "evitar de distorcer" do dono, pele.mjs `rigidaNasMarcas`;
-//   `--sem-braco <meios.json | tudo>`: nesses (ou em todos) o braço não move mais a peça — pele.mjs `semBraco`; `--previa <saida.json>`: grava só ali)
+//   `--sem-braco <meios.json | tudo>`: nesses (ou em todos) o braço não move mais a peça — pele.mjs `semBraco`; `--espelhar +x|-x`: fica esse
+//   lado e o outro é a cópia dele — pele.mjs `espelharArmadura`; `--previa <saida.json>`: grava só ali)
 // (28/11/2026, o dono: "a malha do peito por cima da malha da armadura (aquele problema das layers)": toda armadura gravada aqui é da
 // CAMADA 1 — desenhada na frente da pele onde as duas se encostam — e esconde a pele que fica debaixo dela ou na frente dela com ela logo
 // atrás, na pose T e de braços baixados `bracos` graus, a pose da hora de salvar — pele.mjs `escondeDaArmadura`)
 // A última linha da saída é um JSON { ok, id, arquivo, triangulos, substituidas } (a rota do editor a lê).
 import fs from 'node:fs';
 import path from 'node:path';
-import { RAIZ, LUGARES, idDoNome, ID_VALIDO, gravarArmadura, lerCorpo, escondeDaArmadura, rigidaNoTronco, rigidaNasMarcas, semBraco } from './pele.mjs';
+import { RAIZ, LUGARES, idDoNome, ID_VALIDO, gravarArmadura, lerCorpo, escondeDaArmadura, rigidaNoTronco, rigidaNasMarcas, semBraco, espelharArmadura } from './pele.mjs';
 
 const falhar = (m) => { console.error(`[armadura] ${m}`); console.log(JSON.stringify({ ok: false, erro: m })); process.exit(1); };
 const args = process.argv.slice(2), opcao = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
@@ -48,7 +49,7 @@ const corpo = lerCorpo(e.corpo);
 let peca = { pos: Float32Array.from(e.pos), idx: Uint32Array.from(e.idx), ossoDe: Uint8Array.from(e.ossoDe), peso: Uint8Array.from(e.peso), nomes: e.nomes };
 // (RÍGIDA NO TRONCO — pele.mjs `rigidaNoTronco`: cada ponto do braço ou do tronco, a pose T de novo — o couro não estica quando o braço abre;
 // só se ela foi salva de braços baixados: na pose T já está como o dono a pôs)
-const cor = Uint8Array.from(e.cor);
+let cor = Uint8Array.from(e.cor);
 // (RÍGIDA NO TRONCO: só os OSSOS mudam — nenhum triângulo sai da peça; 29/11/2026, o dono, depois de eu tirar o "sovaco colado" da
 // armadura dele e abrir um rombo: "ao invés de só impedir de distorcer tu removeu a área". A malha é do dono: aqui nada se apaga)
 // (os triângulos com o meio num dos meios de um arquivo — os de um recado do dono)
@@ -63,7 +64,12 @@ const marcadosDe = (arq) => {
   console.log(`[armadura] ${l.length} de ${meios.length} marcados achados`);
   return l;
 };
-if (opcao('--sem-braco')) {
+if (opcao('--espelhar')) {
+  // (ESPELHAR: só a geometria, a cor e os pesos trocam de lado — os ossos de cada ponto ficam como estavam no lado que fica)
+  const lado = opcao('--espelhar') === '-x' ? -1 : 1, r = espelharArmadura({ ...peca, cor }, lado);
+  peca = { ...peca, pos: r.pos, idx: r.idx, ossoDe: r.ossoDe, peso: r.peso }; cor = r.cor;
+  console.log(`[armadura] espelhar: o lado ${lado > 0 ? '+x' : '-x'} ficou (${r.ficou} triângulos) e o outro é a cópia dele (${r.saiu} triângulos do outro lado trocados) — ${peca.idx.length / 3} no total`);
+} else if (opcao('--sem-braco')) {
   const r = semBraco(corpo, peca, graus, opcao('--sem-braco') === 'tudo' ? null : marcadosDe(opcao('--sem-braco')));
   peca = { ...peca, pos: r.pos, ossoDe: r.ossoDe, peso: r.peso };
   console.log(`[armadura] sem o braço: ${r.pontos} pontos seguem só o tronco`);
