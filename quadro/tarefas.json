@@ -299,12 +299,13 @@
       "pedido": "agora aplica um [espelhamento] na armadura ja no corpo do player (a minha)",
       "area": "corpo-e-animacao",
       "quem": "sessão",
-      "etapa": "fazendo",
+      "etapa": "feito",
       "aberta": "2026-11-29",
-      "fechada": null,
+      "fechada": "2026-11-29",
       "notas": [
         "pele.mjs espelharArmadura + gravar.mjs --espelhar +x|-x (os ossos trocam de lado: ArmL↔ArmR, Thumbl001↔Thumbr001…; a costura em x = 0)",
-        "prévias: +x = 946 triângulos, limpo e simétrico; −x = 1048, com uma linha escura na costura do meio; 0 à mostra nas duas — esperando o dono escolher o lado"
+        "prévias: +x = 946 triângulos, limpo e simétrico; −x = 1048, com uma linha escura na costura do meio; 0 à mostra nas duas — esperando o dono escolher o lado",
+        "o dono escolheu o lado +x: gravado (idêntico à prévia, mesmo md5), 946 triângulos, 220 da pele escondidos"
       ],
       "atalho": false
     }
