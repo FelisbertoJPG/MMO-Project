@@ -1,5 +1,5 @@
 {
-  "proximo": 22,
+  "proximo": 23,
   "tarefas": [
     {
       "id": "T-001",
@@ -323,6 +323,22 @@
         "a peça não mudou (pos/idx/cor/pesos/esconde iguais); não visto no editor nem no jogo"
       ],
       "atalho": false
+    },
+    {
+      "id": "T-022",
+      "titulo": "A região bugada do peitoral do dono (os ombros sobem ao animar)",
+      "pedido": "gravei um recado numa malha região bugada. Ela buga quando o player ganha animação. Fora isso tá tudo perfeito",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-11-29",
+      "notas": [
+        "erro meu do T-015: o último dos 4 pesos levava a sobra; −1 no Uint8 virou 255 → os pontos 1 e 273 (ponta dos ombros) somavam 511 e subiam ao animar",
+        "pele.mjs em255 (sobra no maior) em rigidaNoTronco, semBraco, pesosPelaPele; trava no gravarArmadura; o editor (vestir no esqueleto) também",
+        "armadura do dono: só o peso dos pontos 1 e 273 mudou (tudo no tronco); não visto no jogo"
+      ],
+      "atalho": false,
+      "fechada": "2026-11-29"
     }
   ]
 }

@@ -31,6 +31,22 @@ export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * 
 export const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 export const pt = (P, v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]];
 export const media = (l) => l.reduce((s, x) => s + x, 0) / l.length;
+
+/**
+ * OS PESOS EM 255 (29/11/2026, T-022): os valores (qualquer escala) viram inteiros que somam EXATAMENTE 255, nunca negativos — a sobra do
+ * arredondamento vai para o MAIOR. Antes o último levava "o que sobra": três arredondados para cima (154 + 51 + 51 = 256) davam −1, e −1
+ * num Uint8Array é 255 — o ponto somava 511 e, com o boneco animado, ia para o dobro da altura (as "fitas" subindo dos ombros do peitoral
+ * do dono). Toda conta de peso de armadura passa por aqui.
+ */
+export function em255(valores) {
+  const soma = valores.reduce((a, b) => a + Math.max(0, b), 0);
+  if (!(soma > 0)) return valores.map((_, k) => (k === 0 ? 255 : 0));
+  const q = valores.map((b) => Math.round(Math.max(0, b) / soma * 255));
+  let maior = 0;
+  for (let k = 1; k < q.length; k++) if (q[k] > q[maior]) maior = k;
+  q[maior] += 255 - q.reduce((a, b) => a + b, 0);
+  return q;
+}
 // o ponto do triângulo mais perto de p (Ericson, Real-Time Collision Detection 5.1.5), com o baricentro
 function pertoNoTri(p, { a, b, c }) {
   const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a), d1 = dot(ab, ap), d2 = dot(ac, ap);
@@ -230,9 +246,7 @@ export function rigidaNoTronco(corpo, { pos, ossoDe, peso, nomes }, graus) {
     const w2 = afiar(w), p = pt(X, v);
     // (os pesos novos: os do braço vezes w2/w, os do tronco vezes (1 − w2)/(1 − w); somam 255)
     const f = (k) => (ld[ossoDe[v * 4 + k]] ? (w > 0 ? w2 / w : 0) : (w < 1 ? (1 - w2) / (1 - w) : 0)) * peso[v * 4 + k];
-    const nv = [0, 1, 2, 3].map(f), soma = nv.reduce((a, b) => a + b, 0) || 1;
-    let resto = 255;
-    for (let k = 0; k < 4; k++) { const b = k === 3 ? resto : Math.round(nv[k] / soma * 255); W[v * 4 + k] = b; resto -= b; }
+    W.set(em255([0, 1, 2, 3].map(f)), v * 4);
     if (!s || !w2) { T.set(p, v * 3); continue; }
     const [cx, cy] = corpo.ossos[s > 0 ? 'ArmL' : 'ArmR'], c = Math.cos(q * s), si = Math.sin(q * s), x = p[0] - cx, y = p[1] - cy;
     T.set([p[0] + w2 * (cx + c * x - si * y - p[0]), p[1] + w2 * (cy + si * x + c * y - p[1]), p[2]], v * 3);
@@ -293,7 +307,7 @@ export function semBraco(corpo, { pos, idx, ossoDe, peso, nomes }, graus, marcad
     for (let k = 0; k < 4; k++) { const o = ossoDe[v * 4 + k], w = peso[v * 4 + k]; if (!w) continue; if (ld[o]) s = ld[o]; else fica.push([o, w]); }
     const soma = fica.reduce((a, [, w]) => a + w, 0);
     if (!soma) { O.set([clavicula(s || Math.sign(pos[v * 3]) || 1), 0, 0, 0], v * 4); W.set([255, 0, 0, 0], v * 4); }
-    else { let resto = 255; for (let k = 0; k < 4; k++) { const [o, w] = fica[k] ?? [0, 0], b = k === fica.length - 1 ? resto : k < fica.length ? Math.round(w / soma * 255) : 0; O[v * 4 + k] = o; W[v * 4 + k] = b; resto -= b; } }
+    else { const b = em255([0, 1, 2, 3].map((k) => fica[k]?.[1] ?? 0)); for (let k = 0; k < 4; k++) { O[v * 4 + k] = fica[k]?.[0] ?? 0; W[v * 4 + k] = b[k]; } }
     T.set(pt(X, v), v * 3);
   }
   return { pos: T, ossoDe: O, peso: W, pontos: pontos.size };
@@ -394,9 +408,8 @@ export function pesosPelaPele(X, { id, vizinhos }, corpo, aPele, rigidos = new M
   for (const [v, de] of rigidos) W[v] = W[de].slice();
   const ossoDe = new Uint8Array(n * 4), peso = new Uint8Array(n * 4);
   for (let v = 0; v < n; v++) {
-    const w = W[id[v]], top = [...w.keys()].sort((a, b) => w[b] - w[a]).slice(0, 4).filter((o) => w[o] > 0.01), soma = top.reduce((s, o) => s + w[o], 0) || 1;
-    let resto = 255;
-    top.forEach((o, j) => { const q = j === top.length - 1 ? resto : Math.round(w[o] / soma * 255); ossoDe[v * 4 + j] = o; peso[v * 4 + j] = q; resto -= q; });
+    const w = W[id[v]], top = [...w.keys()].sort((a, b) => w[b] - w[a]).slice(0, 4).filter((o) => w[o] > 0.01), q = em255(top.map((o) => w[o]));
+    top.forEach((o, j) => { ossoDe[v * 4 + j] = o; peso[v * 4 + j] = q[j]; });
     if (!top.length) { ossoDe[v * 4] = troca; peso[v * 4] = 255; }
   }
   return { nomes, ossoDe, peso };
@@ -412,6 +425,20 @@ export function gravarArmadura({ id, rotulo, corpo, lugar, conjunto, de, nomes, 
   if (!ID_VALIDO.test(id)) throw new Error(`id torto: ${id}`);
   if (!LUGARES.includes(lugar) || !Number.isInteger(conjunto) || conjunto < 1 || conjunto > 9) throw new Error('lugar ou conjunto torto');
   const pasta = path.join(RAIZ, 'assets/armaduras-de-arquivo'), cam = previa ? path.resolve(previa) : path.join(pasta, `${id}.json`);
+  // (a TRAVA dos pesos, nos três caminhos de gravar: ponto cujos 4 pesos não somam 255 — ou que aponta para osso fora de `nomes` — é refeito
+  // em 255 antes de ir para o arquivo; com soma errada o boneco animado leva o ponto para longe — T-022, as fitas nos ombros)
+  let tortos = 0;
+  peso = Uint8Array.from(peso); ossoDe = Uint8Array.from(ossoDe);
+  for (let v = 0; v < pos.length / 3; v++) {
+    for (let k = 0; k < 4; k++) if (ossoDe[v * 4 + k] >= nomes.length) { ossoDe[v * 4 + k] = 0; peso[v * 4 + k] = 0; }
+    const w = [...peso.slice(v * 4, v * 4 + 4)], soma = w.reduce((a, b) => a + b, 0);
+    if (soma === 255) continue;
+    // (o "−1 que virou 255": uma fatia de 253 a 255 com as outras somando 255 a 258 é a sobra negativa do arredondamento — vale 0)
+    const virou = w.findIndex((b) => b >= 253 && soma - b >= 255 && soma - b <= 258);
+    if (virou >= 0) w[virou] = 0;
+    peso.set(em255(w), v * 4); tortos++;
+  }
+  if (tortos) console.log(`[armadura] pesos refeitos em 255 em ${tortos} pontos (somavam outra coisa)`);
   fs.mkdirSync(path.dirname(cam), { recursive: true });
   fs.writeFileSync(cam, JSON.stringify({
     _leiame: `Armadura de arquivo "${id}" (${de} — não edite à mão): a malha vestida no corpo "${corpo}" (cm, pose T, o espaço da malha dele). pos (Float32), idx32 (Uint32), cor (Uint8 rgb por triângulo), ossoDe/peso (Uint8, 4 por ponto; o osso é o lugar em nomes; os pesos somam 255). Veste o item arm${conjunto}_${lugar} nesse corpo.`,
