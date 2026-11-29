@@ -193,6 +193,35 @@ export function distTri(A, Bt) {
 }
 
 
+/**
+ * OS BRAÇOS ABAIXADOS `graus` (como o vestir.mjs e a aba Armaduras: cada osso do braço — o de fora do ombro — gira em volta do ombro;
+ * os pesos fazem o resto): os pontos P de uma malha com os pesos dela (`ossoDe`/`peso` 4 por ponto, o osso = o lugar em `nomes`).
+ */
+export function bracosAbaixo(corpo, P, ossoDe, peso, nomes, graus) {
+  const sL = corpo.ossos.ArmL[0], lado = (n) => { const o = corpo.ossos[n]; return !o || /^Collar/.test(n) ? 0 : o[0] >= sL - 0.1 ? 1 : o[0] <= -sL + 0.1 ? -1 : 0; };
+  const ld = nomes.map(lado), out = new Float32Array(P.length), q = graus * Math.PI / 180;
+  for (let v = 0; v < P.length / 3; v++) {
+    let s = 0, w = 0;
+    for (let k = 0; k < 4; k++) { const l = ld[ossoDe[v * 4 + k]]; if (l) { s = l; w += peso[v * 4 + k] / 255; } }
+    const p = pt(P, v);
+    if (!s || !w) { out.set(p, v * 3); continue; }
+    const [cx, cy] = corpo.ossos[s > 0 ? 'ArmL' : 'ArmR'], c = Math.cos(-q * s), si = Math.sin(-q * s), x = p[0] - cx, y = p[1] - cy;
+    out.set([p[0] + w * (cx + c * x - si * y - p[0]), p[1] + w * (cy + si * x + c * y - p[1]), p[2]], v * 3);
+  }
+  return out;
+}
+
+/**
+ * A PELE QUE UMA ARMADURA GRAVADA ESCONDE (28/11/2026; o dono: "ele tá com a malha do peito por cima da malha da armadura (aquele problema
+ * das layers)"): a `peleCoberta` na pose T e de braços baixados `graus` (a da hora de salvar), com o `dentro` largo — a pele que passa na
+ * frente da peça com ela logo atrás (o peito saltado do corpo por cima da peça encaixada à mão) some; a margem da borda fica. O resto do
+ * encosto é da CAMADA (guerreiro.js `comCamada`).
+ */
+export function escondeDaArmadura(corpo, { pos, idx, ossoDe, peso, nomes }, { graus = 70, alcance = 5, margem = 1, dentro = 6 } = {}) {
+  const corpoBaixo = bracosAbaixo(corpo, corpo.P, corpo.ossoDe, corpo.peso, corpo.nomes, graus), pecaBaixo = bracosAbaixo(corpo, pos, ossoDe, peso, nomes, graus);
+  return peleCoberta(corpo, [[corpo.P, pos], [corpoBaixo, pecaBaixo]], idx, { alcance, margem, dentro });
+}
+
 /** Os pontos SOLDADOS pela posição (a malha da Meshy e a colagem repetem o ponto em cada triângulo) e os vizinhos de cada um. */
 export function soldar(P, I, casas = 3) {
   const n = P.length / 3, mapa = new Map(), id = new Int32Array(n);

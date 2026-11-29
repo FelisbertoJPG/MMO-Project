@@ -1,5 +1,5 @@
 {
-  "proximo": 14,
+  "proximo": 15,
   "tarefas": [
     {
       "id": "T-001",
@@ -200,6 +200,21 @@
       "notas": [
         "peca.mjs: apagar → limpar (45 arestas < 1 cm unidas) → espelhar (+x); o vestir.mjs e a peça solta do editor saem dele",
         "peça solta: pecas/modelos/armadura-peitoral-couro-limpo.glb (fora do git)"
+      ],
+      "atalho": false
+    },
+    {
+      "id": "T-014",
+      "titulo": "Salvar armadura no topo; a pele de baixo some e a camada 1 em todo caminho de gravar",
+      "pedido": "quase 100%, transforma esse processo de agora em um salvar pras armaduras, pode ser um atalho la em cima [Salvar armadura] ai abre esse quadro. 2- Ele ta com a malha do peito por cima da malha da armadura (aquele problema das layers q eu falei pra ti resolver)",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-11-29",
+      "fechada": "2026-11-29",
+      "notas": [
+        "editor: btn-salvar-armadura → abrirVestirNoEsqueleto, manda os braços",
+        "gravar.mjs e da-colagem.mjs: escondeDaArmadura + camada 1; --refazer; a do dono refeita: 226 escondidos, 0 à mostra"
       ],
       "atalho": false
     }

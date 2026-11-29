@@ -15,7 +15,7 @@
 // volta. A última linha da saída é um JSON { ok, id, arquivo, triangulos, substituidas } (a rota do editor a lê).
 import fs from 'node:fs';
 import path from 'node:path';
-import { RAIZ, LUGARES, idDoNome, ID_VALIDO, lerCorpo, pele, soldar, pesosPelaPele, gravarArmadura } from './pele.mjs';
+import { RAIZ, LUGARES, idDoNome, ID_VALIDO, lerCorpo, pele, soldar, pesosPelaPele, gravarArmadura, escondeDaArmadura } from './pele.mjs';
 
 const args = process.argv.slice(2), opt = (k) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : null; };
 const [CHAVE, COLAGEM] = args, NOME = (opt('nome') ?? '').trim(), CORPO = opt('corpo') ?? '', LUGAR = opt('lugar') ?? '', CONJUNTO = Number(opt('conjunto'));
@@ -52,13 +52,16 @@ const corpo = lerCorpo(CORPO);
 const esconde64 = opt('esconde'), esconde = esconde64 ? [...new Uint32Array(new Uint8Array(Buffer.from(esconde64, 'base64')).buffer)].filter((t) => t < corpo.I.length / 3) : null;
 const solda = soldar(pos, idx, 2);
 const { nomes, ossoDe, peso } = pesosPelaPele(pos, solda, corpo, pele(corpo.P, corpo.I));
+// (28/11/2026, o dono: "as malhas abaixo do peitoral sumissem… deixarem de existir" — em TODO caminho de gravar armadura: a pele debaixo
+// dela some, medida na pose T e de braços baixados — pele.mjs escondeDaArmadura —, e ela é da CAMADA 1)
+const escondeTodo = [...new Set([...(esconde ?? []), ...escondeDaArmadura(corpo, { pos, idx, ossoDe, peso, nomes })])].sort((a, b) => a - b);
 
 // ---- gravar (e a cópia da colagem, de onde ela sai de novo)
 const pasta = path.join(RAIZ, 'ferramentas/armadura-de-arquivo/colagens');
 fs.mkdirSync(pasta, { recursive: true });
 fs.writeFileSync(path.join(pasta, `${ID}.json`), `${JSON.stringify({ _leiame: `A colagem ${COLAGEM} de ${CHAVE} (os triângulos criados dela, como estavam no assets/modelagem.json) de onde saiu a armadura "${ID}" — da-colagem.mjs. Para refazer: ponha os novos de volta no corpo, ou rode a ferramenta com uma cópia do modelagem.json.`, chave: CHAVE, colagem: COLAGEM, corpo: CORPO, novos })}\n`);
 let g;
-try { g = gravarArmadura({ id: ID, rotulo: NOME, corpo: CORPO, lugar: LUGAR, conjunto: CONJUNTO, de: `o "virar armadura" do editor: ferramentas/armadura-de-arquivo/da-colagem.mjs, a colagem ${COLAGEM} de ${CHAVE}`, nomes, pos, idx, cor, ossoDe, peso, esconde }); }
+try { g = gravarArmadura({ id: ID, rotulo: NOME, corpo: CORPO, lugar: LUGAR, conjunto: CONJUNTO, de: `o "virar armadura" do editor: ferramentas/armadura-de-arquivo/da-colagem.mjs, a colagem ${COLAGEM} de ${CHAVE}`, nomes, pos, idx, cor, ossoDe, peso, esconde: escondeTodo.length ? escondeTodo : null, camada: 1 }); }
 catch (e) { falhar(e.message); }
-console.log(`[armadura] "${NOME}": ${g.arquivo} — ${nT} triângulos no corpo ${CORPO}, veste arm${CONJUNTO}_${LUGAR}${esconde?.length ? `, esconde ${esconde.length} triângulos da pele` : ''}${g.substituidas.length ? ` (saíram da lista: ${g.substituidas.join(', ')})` : ''}`);
+console.log(`[armadura] "${NOME}": ${g.arquivo} — ${nT} triângulos no corpo ${CORPO}, veste arm${CONJUNTO}_${LUGAR}, camada 1, esconde ${escondeTodo.length} triângulos da pele${g.substituidas.length ? ` (saíram da lista: ${g.substituidas.join(', ')})` : ''}`);
 console.log(JSON.stringify({ ok: true, id: ID, arquivo: g.arquivo, triangulos: nT, substituidas: g.substituidas }));
