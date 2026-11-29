@@ -46,19 +46,10 @@ const corpo = lerCorpo(e.corpo);
 let peca = { pos: Float32Array.from(e.pos), idx: Uint32Array.from(e.idx), ossoDe: Uint8Array.from(e.ossoDe), peso: Uint8Array.from(e.peso), nomes: e.nomes };
 // (RÍGIDA NO TRONCO — pele.mjs `rigidaNoTronco`: cada ponto do braço ou do tronco, a pose T de novo — o couro não estica quando o braço abre;
 // só se ela foi salva de braços baixados: na pose T já está como o dono a pôs)
-let cor = Uint8Array.from(e.cor), sovaco = 0;
-if (graus >= 30 && (refazendo || (Number.isFinite(e.bracos) && e.bracos >= 30))) {
-  const r = rigidaNoTronco(corpo, peca, graus);
-  // (O SOVACO COLADO — a malha da Meshy é fechada: a ombreira presa à lateral do tronco por baixo; subindo a ombreira, os triângulos dessa
-  // ligação viravam abas esticadas. Os que ficam mais de 2,5× maiores na pose T que nos braços baixados saem, como no vestir.mjs)
-  const area = (P, i) => { const v = [0, 1, 2].map((k) => [P[peca.idx[i + k] * 3], P[peca.idx[i + k] * 3 + 1], P[peca.idx[i + k] * 3 + 2]]), a = v[1].map((x, k) => x - v[0][k]), b = v[2].map((x, k) => x - v[0][k]); return Math.hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]) / 2; };
-  // (… e os que esticam no COMPRIMENTO — a maior aresta mais de 1,8× —: as lascas finas debaixo da ombreira, que crescem pouco em área)
-  const aresta = (P, i) => Math.max(...[[0, 1], [1, 2], [2, 0]].map(([a, b]) => Math.hypot(...[0, 1, 2].map((k) => P[peca.idx[i + a] * 3 + k] - P[peca.idx[i + b] * 3 + k]))));
-  const fica = []; for (let i = 0; i < peca.idx.length; i += 3) if (area(r.pos, i) <= 2.5 * area(r.baixo, i) + 0.5 && aresta(r.pos, i) <= 1.8 * aresta(r.baixo, i) + 0.5) fica.push(i / 3);
-  sovaco = peca.idx.length / 3 - fica.length;
-  peca = { ...peca, pos: r.pos, ossoDe: r.ossoDe, peso: r.peso, idx: Uint32Array.from(fica.flatMap((t) => [peca.idx[t * 3], peca.idx[t * 3 + 1], peca.idx[t * 3 + 2]])) };
-  cor = Uint8Array.from(fica.flatMap((t) => [cor[t * 3], cor[t * 3 + 1], cor[t * 3 + 2]]));
-}
+const cor = Uint8Array.from(e.cor);
+// (RÍGIDA NO TRONCO: só os OSSOS mudam — nenhum triângulo sai da peça; 29/11/2026, o dono, depois de eu tirar o "sovaco colado" da
+// armadura dele e abrir um rombo: "ao invés de só impedir de distorcer tu removeu a área". A malha é do dono: aqui nada se apaga)
+if (graus >= 30 && (refazendo || (Number.isFinite(e.bracos) && e.bracos >= 30))) { const r = rigidaNoTronco(corpo, peca, graus); peca = { ...peca, pos: r.pos, ossoDe: r.ossoDe, peso: r.peso }; }
 const medida = escondeDaArmadura(corpo, peca, { graus });
 const esconde = [...new Set([...(e.esconde ?? []), ...medida])].sort((a, b) => a - b);
 let g;
@@ -68,5 +59,5 @@ try {
     nomes: e.nomes, pos: peca.pos, idx: peca.idx, cor, ossoDe: peca.ossoDe, peso: peca.peso, esconde: esconde.length ? esconde : null, camada: 1,
   });
 } catch (err) { falhar(err.message); }
-console.log(`[armadura] "${nome}": ${g.arquivo} — ${peca.idx.length / 3} triângulos no corpo ${e.corpo}, veste arm${e.conjunto}_${e.lugar}, camada 1, esconde ${esconde.length} triângulos da pele (braços a ${graus}° e pose T)${sovaco ? `, ${sovaco} triângulos esticados do sovaco colado fora (área > 2,5× ou aresta > 1,8×)` : ''}${g.substituidas.length ? ` (saíram da lista: ${g.substituidas.join(', ')})` : ''}`);
+console.log(`[armadura] "${nome}": ${g.arquivo} — ${peca.idx.length / 3} triângulos no corpo ${e.corpo}, veste arm${e.conjunto}_${e.lugar}, camada 1, esconde ${esconde.length} triângulos da pele (braços a ${graus}° e pose T)${g.substituidas.length ? ` (saíram da lista: ${g.substituidas.join(', ')})` : ''}`);
 console.log(JSON.stringify({ ok: true, id, arquivo: g.arquivo, triangulos: peca.idx.length / 3, substituidas: g.substituidas }));

@@ -1,5 +1,5 @@
 {
-  "proximo": 16,
+  "proximo": 17,
   "tarefas": [
     {
       "id": "T-001",
@@ -230,6 +230,20 @@
       "notas": [
         "gravar.mjs: rigidaNoTronco + sovaco colado fora (área 2,5× / aresta 1,8×); a do dono refeita: 149 → poucos esticando, 0 à mostra",
         "editor: Salvar armadura na barra do Editor de Personagem (a da página fica escondida dentro dele); o amarelo do marcar com comCamada"
+      ],
+      "atalho": false
+    },
+    {
+      "id": "T-016",
+      "titulo": "Devolver a malha que eu tirei da armadura do dono (sem rombo)",
+      "pedido": "no meu modelo tu fez merda, pq ao inves de só \"impedir de distorcer\" tu removeu a area e criou um rombo na armadura... só impede a região Q TU REMOVEU de distorcer junto do personagem, tipo pelo menos esticar aquelas asas qnem tava contecendo",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-11-29",
+      "fechada": "2026-11-29",
+      "notas": [
+        "gravar.mjs não apaga mais nenhum triângulo; a Peitoral de couro vestido de volta com 946, só os ossos rígidos no tronco (62 esticam na T, eram 149)"
       ],
       "atalho": false
     }
