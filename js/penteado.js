@@ -97,6 +97,9 @@ const RENTE = 2.5, AMOSTRA = 1, PELE_DE_FRENTE = 0.35, TESTA_LARGO = 5, TESTA_Z 
 
 // (até GRUDA cm da pele, o ponto do molde vai com os ossos DELA — a mecha na nuca, com o pescoço —; de 1 cm até lá, passa aos poucos para a cabeça)
 const GRUDA = 2.5;
+// (o cabelo de molde abaixo da nuca: em DESCE cm passa todo aos ossos do TRONCO — os da pele mais perto, sem os do braço —, procurados
+// até TRONCO_FUNDO cm abaixo do topo da cabeça)
+const DESCE = 8, TRONCO_FUNDO = 90, TRONCO = ['Hips', 'Spine003', 'Spine002', 'Spine001', 'Spine', 'Neck', 'Head', 'CollarR', 'CollarL'];
 export class PeleEmVolta {
   // (`alcance`: até quantos cm se procura a pele — além, `sinal` devolve null; o couro da armadura, guerreiro.js, procura mais longe)
   constructor(tris, alcance = ALCANCE) {
@@ -759,10 +762,16 @@ const FORMAS = {
       // (OS OSSOS de cada ponto: perto da pele, os DELA — a mecha que desce pela nuca vai com o pescoço, ao andar e quando a aba
       // Modelo muda o tamanho da cabeça: só com o osso da cabeça, ela encolhia para dentro do pescoço e a nuca ficava sem cabelo —;
       // longe, até GRUDA cm, passando aos poucos para a cabeça)
-      const ossos = [];
+      // E O COMPRIMENTO (05/12/2026; o dono: "na hora do personagem se movimentar, o cabelo atravessa"): o que desce abaixo da NUCA
+      // passa aos poucos, em DESCE cm, para os ossos da pele do tronco mais perto (pescoço, costas, clavículas; nunca o braço) — preso
+      // só à cabeça, o cabelo comprido girava com ela e entrava nos ombros e nas costas ao virar o rosto, rolar ou golpear)
+      const ossos = [], nuca = cab.nuca();
       for (let i = 0; i < P.length; i += 3) {
         const g = cab.ossosPerto(fim[i], fim[i + 1], fim[i + 2]), t = g ? entre((Math.abs(g.s) - 1) / (GRUDA - 1)) : 1;
-        ossos.push(t >= 1 ? c.CABECA : t <= 0 ? g.w : misturar([[g.w, 1 - t], [c.CABECA, t]]));
+        let w = t >= 1 ? c.CABECA : t <= 0 ? g.w : misturar([[g.w, 1 - t], [c.CABECA, t]]);
+        const f = entre((nuca - fim[i + 1]) / DESCE), b = f > 0 ? cab.ossosDoTronco(fim[i], fim[i + 1], fim[i + 2]) : null;
+        if (b) w = f >= 1 ? b : misturar([[w, 1 - f], [b, f]]);
+        ossos.push(w);
       }
       fim = { pos: fim, ossos };
       if (EXPELIDOS.size > 40) EXPELIDOS.delete(EXPELIDOS.keys().next().value);
@@ -1333,7 +1342,36 @@ export function geometriaDoPenteado({ id, chave, barba, sobrancelha, cor, elmo, 
       const pele = new PeleEmVolta(tris.filter((t) => t.some((k) => k.p.y > cranio.topo - 50 && Math.abs(k.p.x) < 30)));
       // (a identidade desta cabeça, para guardar o cabelo já expelido: o crânio e quanto de pele há em volta)
       const marca = `${cranio.topo.toFixed(2)},${cranio.l.toFixed(2)},${cranio.z.toFixed(2)},${pele.n}`;
-      return (daCabeca = { cranio, marca, expelir: (pos, idx, folga) => pele.expelir(pos, idx, folga), ossosPerto: (x, y, z) => pele.ossosPerto(x, y, z) });
+      // (O TRONCO EMBAIXO, 05/12/2026: a NUCA — o ponto mais baixo da pele presa à cabeça — e os pontos da pele dali para baixo com os
+      // ossos dela sem os do braço; o cabelo comprido que desce dali vai com eles: `ossosDoTronco`. Feito só na 1ª vez que se pede:
+      // com o cabelo já guardado em EXPELIDOS, não se conta)
+      let nuca = null, corpoP = null, corpoW = null;
+      const tronco = () => {
+        if (corpoP) return;
+        const doTronco = new Set(TRONCO.map((n) => ordem.indexOf(n)).filter((i) => i >= 0)), vistos = new Set();
+        nuca = Infinity; corpoP = []; corpoW = [];
+        for (const t of tris) for (const k of t) if (naHead(k)) nuca = Math.min(nuca, k.p.y);
+        for (const t of tris) for (const k of t) {
+          if (k.p.y > nuca + 4 || k.p.y < cranio.topo - TRONCO_FUNDO || Math.abs(k.p.x) > 40) continue;
+          const ch = `${k.p.x.toFixed(1)},${k.p.y.toFixed(1)},${k.p.z.toFixed(1)}`;
+          if (vistos.has(ch)) continue;
+          vistos.add(ch);
+          const fica = [0, 1, 2, 3].filter((j) => k.w[j] > 0 && doTronco.has(k.o[j])), soma = fica.reduce((s, j) => s + k.w[j], 0);
+          if (soma < 0.3) continue;   // (a pele do braço)
+          corpoP.push(k.p.x, k.p.y, k.p.z);
+          corpoW.push({ o: [0, 1, 2, 3].map((j) => k.o[fica[j]] ?? 0), p: [0, 1, 2, 3].map((j) => (fica[j] !== undefined ? k.w[fica[j]] / soma : 0)) });
+        }
+      };
+      const ossosDoTronco = (x, y, z) => {
+        tronco();
+        let melhor = Infinity, achado = -1;
+        for (let i = 0; i < corpoP.length; i += 3) {
+          const d = (corpoP[i] - x) ** 2 + (corpoP[i + 1] - y) ** 2 + (corpoP[i + 2] - z) ** 2;
+          if (d < melhor) { melhor = d; achado = i / 3; }
+        }
+        return achado < 0 ? null : corpoW[achado];
+      };
+      return (daCabeca = { cranio, marca, nuca: () => (tronco(), nuca), ossosDoTronco, expelir: (pos, idx, folga) => pele.expelir(pos, idx, folga), ossosPerto: (x, y, z) => pele.ossosPerto(x, y, z) });
     },
     // a barba do modelo em triângulos presos à pele, e a parte de cada um
     barba: () => daBarba ??= presos(pecaDaBarba).map((t) => ({ cantos: t, parte: parteDaBarba(Math.abs(t[0].p.x + t[1].p.x + t[2].p.x) / 3, (t[0].p.y + t[1].p.y + t[2].p.y) / 3, (t[0].p.z + t[1].p.z + t[2].p.z) / 3) })),

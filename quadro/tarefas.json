@@ -1,5 +1,5 @@
 {
-  "proximo": 26,
+  "proximo": 27,
   "tarefas": [
     {
       "id": "T-001",
@@ -383,6 +383,22 @@
         "molde-do-glb.mjs ganhou --juntar (cada cabelo do .glb é feito de dezenas de mechas soltas)",
         "molde longo-com-franjas: 4.249 triângulos, nº 6 no moldes.json; penteado longoComFranjas no fim de feminino4 e humano.feminino",
         "versao 2026-12-05.1; a posição fica com o dono (aba Cabelo); não visto no jogo nem no editor"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-05"
+    },
+    {
+      "id": "T-026",
+      "titulo": "Cabelo de molde: pesos ao longo do comprimento (fase 1, sem física)",
+      "pedido": "os cabelos hoje são estáticos… na hora do personagem se movimentar, o cabelo atravessa — pode fazer a fase 1 agora",
+      "area": "aparencia-e-racas",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-05",
+      "notas": [
+        "penteado.js, forma molde: abaixo da nuca (pele presa à Head), em 8 cm, os pesos passam aos da pele do tronco mais perto (sem braço)",
+        "vale para todo cabelo de molde; fase 2 (molas) só proposta",
+        "versao 2026-12-05.2; não visto no jogo nem no editor (o dono olha no localhost)"
       ],
       "atalho": false,
       "fechada": "2026-12-05"
