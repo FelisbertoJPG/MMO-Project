@@ -1,5 +1,5 @@
 {
-  "proximo": 25,
+  "proximo": 26,
   "tarefas": [
     {
       "id": "T-001",
@@ -370,6 +370,22 @@
       ],
       "atalho": false,
       "fechada": "2026-11-29"
+    },
+    {
+      "id": "T-025",
+      "titulo": "Cabelo \"Longo com Franjas\" (o 3º do Curled Lotus Hair) para a Feminino",
+      "pedido": "pega só o cabelo 3 desse modelo e carrega pra feminino como \"Longo com Franjas\"; na sequência eu abro o editor e corrijo posição e tals",
+      "area": "aparencia-e-racas",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-05",
+      "notas": [
+        "molde-do-glb.mjs ganhou --juntar (cada cabelo do .glb é feito de dezenas de mechas soltas)",
+        "molde longo-com-franjas: 4.249 triângulos, nº 6 no moldes.json; penteado longoComFranjas no fim de feminino4 e humano.feminino",
+        "versao 2026-12-05.1; a posição fica com o dono (aba Cabelo); não visto no jogo nem no editor"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-05"
     }
   ]
 }

@@ -19,8 +19,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), RAIZ = path.resolve(AQUI, '../..');
-const [GLB, PEDACO, NOME] = process.argv.slice(2);
-if (!GLB || !(Number(PEDACO) >= 1) || !/^[a-z0-9-]{1,40}$/.test(NOME ?? '')) { console.error('uso: node molde-do-glb.mjs <arquivo.glb> <nº do pedaço> <nome-do-molde>'); process.exit(1); }
+// --juntar (05/12/2026, o "Curled Lotus Hair": cada cabelo é feito de dezenas de mechas soltas): o nº conta os CABELOS — os pedaços
+// cujas faixas em x se sobrepõem viram um só, com as mechas pequenas junto. Sem ele, o nº conta os pedaços ligados (como antes).
+const JUNTAR = process.argv.includes('--juntar');
+const [GLB, PEDACO, NOME] = process.argv.slice(2).filter((a) => a !== '--juntar');
+if (!GLB || !(Number(PEDACO) >= 1) || !/^[a-z0-9-]{1,40}$/.test(NOME ?? '')) { console.error('uso: node molde-do-glb.mjs <arquivo.glb> <nº do pedaço> <nome-do-molde> [--juntar]'); process.exit(1); }
 
 // ---- a malha do .glb
 const b = fs.readFileSync(GLB), jl = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + jl).toString()), bin = b.subarray(20 + jl + 8);
@@ -38,7 +41,17 @@ for (let v = 0; v < n; v++) { const k = [0, 1, 2].map((e) => Math.round(P[v * 3 
 for (let t = 0; t < I.length; t += 3) { const a = raiz(I[t]); par[raiz(I[t + 1])] = a; par[raiz(I[t + 2])] = a; }
 const grupos = new Map();
 for (let t = 0; t < I.length; t += 3) { const r = raiz(I[t]); if (!grupos.has(r)) grupos.set(r, []); grupos.get(r).push(t); }
-const pedacos = [...grupos.values()].filter((l) => l.length > 30).map((l) => ({ l, x: Math.min(...l.map((t) => P[I[t] * 3])) })).sort((a, c) => a.x - c.x);
+const xDe = (l, f) => f(...l.flatMap((t) => [P[I[t] * 3], P[I[t + 1] * 3], P[I[t + 2] * 3]]));
+let pedacos;
+if (!JUNTAR) pedacos = [...grupos.values()].filter((l) => l.length > 30).map((l) => ({ l, x: Math.min(...l.map((t) => P[I[t] * 3])) })).sort((a, c) => a.x - c.x);
+else {
+  pedacos = [];
+  for (const g of [...grupos.values()].map((l) => ({ l, x: xDe(l, Math.min), x1: xDe(l, Math.max) })).sort((a, c) => a.x - c.x)) {
+    const ult = pedacos.at(-1);
+    if (ult && g.x <= ult.x1) { ult.l = ult.l.concat(g.l); ult.x1 = Math.max(ult.x1, g.x1); } else pedacos.push(g);
+  }
+  pedacos = pedacos.filter((p) => p.l.length > 30);
+}
 const escolhido = pedacos[Number(PEDACO) - 1];
 if (!escolhido) { console.error(`[molde] o .glb tem ${pedacos.length} pedaço(s)`); process.exit(1); }
 // os pontos do pedaço (os soldados: um por lugar) e os triângulos nele
@@ -106,7 +119,7 @@ const cranio = { topo: r3(fn.y1 - ((fl.y1 - fc.topo) / fl.alto) * fn.alto), l: r
 
 const saida = path.join(RAIZ, 'assets/penteados', `${NOME}.json`);
 fs.writeFileSync(saida, JSON.stringify({
-  _leiame: `O MOLDE "${NOME}" (js/penteado.js, a forma \`molde\`): o pedaço ${PEDACO} (da esquerda) de ${path.basename(GLB)}, de frente (girado ${Math.round((g0 * 180) / Math.PI)}°), centrado, em cm — pos, idx (virada para fora) — e o crânio em que ele assenta (cranio: topo, l, z, cm; o cabelo solto não tem cabeça: a proporção do Lobo preguiçoso). Gerado por ferramentas/penteados/molde-do-glb.mjs: não edite à mão.`,
+  _leiame: `O MOLDE "${NOME}" (js/penteado.js, a forma \`molde\`): ${JUNTAR ? "o cabelo" : "o pedaço"} ${PEDACO} (da esquerda) de ${path.basename(GLB)}, de frente (girado ${Math.round((g0 * 180) / Math.PI)}°), centrado, em cm — pos, idx (virada para fora) — e o crânio em que ele assenta (cranio: topo, l, z, cm; o cabelo solto não tem cabeça: a proporção do Lobo preguiçoso). Gerado por ferramentas/penteados/molde-do-glb.mjs: não edite à mão.`,
   pos: frente.flat().map(r3), idx, cranio,
 }) + '\n');
 console.log(`[molde] ${NOME}: o pedaço ${PEDACO} de ${pedacos.length}, ${idx.length / 3} triângulos, ${frente.length} pontos; girado ${((g0 * 180) / Math.PI).toFixed(1)}° (assimetria ${(melhor.a * k).toFixed(2)} cm; o rosto ficou a ${((sobra * 180) / Math.PI).toFixed(0)}° da frente); crânio ${JSON.stringify(cranio)} (o do Lobo: ${JSON.stringify(fc)})`);
