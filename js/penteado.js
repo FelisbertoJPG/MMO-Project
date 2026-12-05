@@ -749,7 +749,7 @@ const FORMAS = {
   molde(m, c, { molde = 0, escala = 1, largura = 1, altura = 1, fundo = 1, x = 0, y = 0, z = 0, giro = 0, inclina = 0, folga = 0.4, tomBaixo = 0.8, tomCima = 1.08, mola = 0, pesoMola = 1, solta = 0.1 }) {
     const nome = MOLDES[Math.round(molde)], md = MOLDES_LIDOS.get(nome), cab = !c.elmo && md ? c.cabeca() : null;
     if (!cab) return;
-    const comMolas = mola > 0 && c.baseDasMolas != null;
+    const comMolas = mola > 0 && c.comMolas;
     const P = md.pos, chave = `${nome}|${cab.marca}|${[escala, largura, altura, fundo, x, y, z, giro, inclina, folga, comMolas].join()}`;
     let fim = EXPELIDOS.get(chave);
     if (!fim) {
@@ -778,16 +778,17 @@ const FORMAS = {
       };
       const ossos = [];
       for (let i = 0; i < P.length; i += 3) ossos.push(fase1(fim[i], fim[i + 1], fim[i + 2]));
-      // (AS MOLAS, a fase 2 — molas.js: as cadeias do cabelo comprido, os colisores do corpo e os pontos indo com as cadeias)
-      let molas = null;
+      // (AS MOLAS, a fase 2 — molas.js: as cadeias do cabelo comprido e os colisores do corpo; os pontos ficam com os pesos da fase 1 e
+      // levam o DESVIO das juntas, somado no shader)
+      let molas = null, desvios = null;
       if (comMolas) {
-        const cd = cadeiasDoCabelo(fim, { nuca, cranio: cab.cranio, fase1, base: c.baseDasMolas });
+        const cd = cadeiasDoCabelo(fim, { nuca, cranio: cab.cranio, fase1 });
         if (cd) {
-          for (let i = 0; i < P.length; i += 3) ossos[i / 3] = cd.pesoDoPonto(fim[i], fim[i + 1], fim[i + 2], ossos[i / 3]);
+          desvios = Array.from({ length: P.length / 3 }, (_, v) => cd.desvioDoPonto(fim[v * 3], fim[v * 3 + 1], fim[v * 3 + 2]));
           molas = { cadeias: cd.cadeias, colisores: colisoresDoCorpo(cab.pontosDaPele(), cab.juntas, c.ORDEM, cd.cadeias) };
         }
       }
-      fim = { pos: fim, ossos, molas };
+      fim = { pos: fim, ossos, molas, desvios };
       if (EXPELIDOS.size > 40) EXPELIDOS.delete(EXPELIDOS.keys().next().value);
       EXPELIDOS.set(chave, fim);
     }
@@ -797,7 +798,7 @@ const FORMAS = {
     const cantos = [];
     for (let i = 0; i < P.length; i += 3) {
       const f = (P[i + 1] - baixo) / Math.max(1e-6, cima - baixo);
-      cantos.push({ p: new THREE.Vector3(fim.pos[i], fim.pos[i + 1], fim.pos[i + 2]), cor: c.tom(tomBaixo + (tomCima - tomBaixo) * f), w: fim.ossos[i / 3] });
+      cantos.push({ p: new THREE.Vector3(fim.pos[i], fim.pos[i + 1], fim.pos[i + 2]), cor: c.tom(tomBaixo + (tomCima - tomBaixo) * f), w: fim.ossos[i / 3], d: fim.desvios?.[i / 3] });
     }
     for (let t = 0; t + 2 < md.idx.length; t += 3) m.v.push(cantos[md.idx[t]], cantos[md.idx[t + 1]], cantos[md.idx[t + 2]]);
     if (fim.molas) m.molas = { ...fim.molas, cabeca: c.CABECA.o[0], firmeza: mola, peso: pesoMola, solta };
@@ -1311,8 +1312,8 @@ export function geometriaDoPenteado({ id, chave, barba, sobrancelha, cor, elmo, 
   };
   const c = {
     elmo, k: escala, largo: largo ?? (() => 1), CABECA: { o: [cabeca, 0, 0, 0], p: [1, 0, 0, 0] },
-    // (as MOLAS do cabelo — molas.js: os ossos delas vêm no fim do esqueleto, depois dos da `ordem`; sem `molas`, o cabelo não as tem)
-    ORDEM: ordem, baseDasMolas: molas ? ordem.length : null,
+    // (as MOLAS do cabelo — molas.js: só onde o CorpoGuerreiro as move, `molas`; sem ele, o cabelo não as tem)
+    ORDEM: ordem, comMolas: !!molas,
     // o tom do cabelo: mais escuro na raiz, mais claro na ponta (o claro soma um pouco: no preto, só multiplicar não aparecia)
     tom: (f) => base.clone().multiplyScalar(f).addScalar(Math.max(0, f - 1) * 0.1),
     firme: (p) => deformador(p, c.CABECA.o, c.CABECA.p),
@@ -1433,7 +1434,10 @@ export function geometriaDoPenteado({ id, chave, barba, sobrancelha, cor, elmo, 
   g.userData.partes = { cabelo: [0, ate(nc)], barba: [ate(nc), ate(nb)], sobrancelhas: [ate(nb), n] };
   // … e cada FORMA do cabelo, [de, até] (a aba Cabelo do editor acende a escolhida e acha a que foi clicada)
   g.userData.formas = Array.from({ length: nc }, (_, i) => [ate(i), fim[i]]);
-  g.userData.molas = m.molas ?? null;
+  // (as MOLAS — molas.js — e o desvio de cada ponto: 8 números por ponto, a ordem dos atributos molaA/molaB)
+  let desvio = null;
+  if (m.molas) { desvio = new Float32Array(n * 8); m.v.forEach((v, i) => { if (v.d) desvio.set(v.d, i * 8); }); }
+  g.userData.molas = m.molas ? { ...m.molas, desvio } : null;
   return g;
 }
 

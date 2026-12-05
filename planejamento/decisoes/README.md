@@ -42,3 +42,4 @@ Decisão revista: **não apague a antiga**. Escreva uma nova e ponha no topo da 
 | 2026-11-28 | [A aba Armaduras tem um caminho só; o resto numa caixa fechada](2026-11-28-um-caminho-na-aba-armaduras.md) |
 | 2026-11-29 | [Todo caminho de gravar armadura segue as mesmas regras; a malha do dono não perde triângulo](2026-11-29-regras-de-armadura-em-todo-caminho.md) |
 | 2026-11-29 | [O fluxo de toda tarefa vira a regra primária; erro anotado não se repete](2026-11-29-regra-primaria.md) |
+| 2026-12-05 | [As molas do cabelo balançam pelo shader, por cima da fase 1 (não por ossos de cabelo)](2026-12-05-molas-do-cabelo-pelo-shader.md) |

@@ -48,7 +48,7 @@ import { geometriaDosCilios, alisarOlhos, materialComBrilho } from './cilios.js'
 import { geometriasDasPalpebras, PISCADA, proximaPiscada } from './piscada.js';
 import { folhaDaBoca } from './boca.js';
 import { folhaDaSombra } from './sombra.js';
-import { criarOssosDasMolas, moverMolas } from './molas.js';
+import { moverMolas, comDesvio, JUNTAS_MAX } from './molas.js';
 import { peleNova, PELE, TROCADAS, OSSOS_DO_CORPO } from './retopologia.js';
 import { pecaDoArquivo, pecaDaArmadura, ossosDoArquivo, inversosDoArquivo, esqueletoCorrigido, rostoDaModelo, edicoesDoRosto, transplantarRosto, materialDaTextura, batomDoArquivo } from './corpo-arquivo.js';
 
@@ -477,7 +477,7 @@ function geometriaFundida(chave, pecas, ordem, raca = null, inversos = null, elm
   }) : null;
   // (onde cada forma do cabelo cai na malha fundida: a aba Cabelo do editor acende a escolhida e acha a clicada)
   const formasDoCabelo = cabelo?.userData.formas.map(([a, b]) => [doCorpo + a, doCorpo + b]) ?? null;
-  // (as MOLAS do cabelo comprido — molas.js: as cadeias e os colisores; o CorpoGuerreiro as move a cada quadro, `molas`)
+  // (as MOLAS do cabelo comprido — molas.js: as cadeias, os colisores e o desvio de cada ponto; o CorpoGuerreiro as move a cada quadro, `molas`)
   const molasDoCabelo = cabelo?.userData.molas ?? null;
   // (o COURO CABELUDO debaixo do cabelo de MOLDE some — `esconderCouroCabeludo`, depois das edições: onde cai o cabelo e onde cai a pele
   // da cabeça, o corpo de arquivo ou a peça `head`. Também na aba Modelo do editor — 08/11/2026, o dono marcou lá os triângulos que
@@ -689,6 +689,13 @@ function geometriaFundida(chave, pecas, ordem, raca = null, inversos = null, elm
   if (peleEscondida.length && geo && !geo.index) esconderPele(geo, doCorpo - fixaCorpo, peleEscondida);
   if (comModelo?.criadosQueSomem?.length && !tirados && geo && !geo.index) esconderPele(geo, 0, comModelo.criadosQueSomem);
   if (geo) geo.userData.molas = molasDoCabelo;
+  // (as molas: os atributos molaA/molaB na faixa do cabelo — postos AQUI, no fim: a pele nova refaz a malha só com o que conhece. O
+  // cabelo vem logo depois do corpo; a pele nova tira vértices só do corpo)
+  if (geo && molasDoCabelo?.desvio && !transplante) {
+    const D = molasDoCabelo.desvio, n = geo.attributes.position.count, ini = doCorpo - (tirados ? tirados(doCorpo) : 0), A = new Float32Array(n * 4), B = new Float32Array(n * 4);
+    for (let v = 0; v < D.length / 8 && ini + v < n; v++) { A.set(D.subarray(v * 8, v * 8 + 4), (ini + v) * 4); B.set(D.subarray(v * 8 + 4, v * 8 + 8), (ini + v) * 4); }
+    geo.setAttribute('molaA', new THREE.BufferAttribute(A, 4)); geo.setAttribute('molaB', new THREE.BufferAttribute(B, 4));
+  }
   fundidas.set(chave, geo);
   return geo;
 }
@@ -728,13 +735,9 @@ export class CorpoGuerreiro {
     });
     // (o esqueleto com uma CÓPIA dos inversos: o corpo de arquivo troca os dele — corpo-arquivo.js —, e `this.inversos`
     // segue o do guerreiro: o das proporções e das juntas da malha)
-    // (… e no FIM os ossos das MOLAS do cabelo — molas.js: filhos da cabeça, com o inverso dela; parados, são a cabeça. `ossosDoEsqueleto`
-    // são só os do corpo, os da `ordem`)
-    this.ossosDoEsqueleto = ossos;
-    const cabeca = ossos.find((b) => b.name === 'Head');
-    this.ossosDasMolas = cabeca ? criarOssosDasMolas(cabeca) : null;
-    const molas = this.ossosDasMolas ?? [];
-    this.esqueleto = new THREE.Skeleton(ossos.concat(molas), inversos.map((m) => m.clone()).concat(molas.map(() => inversos[ossos.indexOf(cabeca)].clone())));
+    this.esqueleto = new THREE.Skeleton(ossos, inversos.map((m) => m.clone()));
+    // (o desvio das juntas das MOLAS do cabelo: o uniforme do shader do corpo deste boneco — molas.js `comDesvio`)
+    this.desvioDasMolas = { value: Array.from({ length: JUNTAS_MAX }, () => new THREE.Vector3()) };
     this.inversos = inversos;
     // (onde cada osso fica no arquivo: o corpo de ARQUIVO os move para as juntas dele, e a volta é para cá)
     this.ossosDeResto = ossos.map((b) => b.position.clone());
@@ -864,7 +867,7 @@ export class CorpoGuerreiro {
     // OS OSSOS: no lugar de sempre (com os ombros e o quadril da raça) — ou, no CORPO DE ARQUIVO (corpo-arquivo.js),
     // nas juntas DELE (as pernas mais longas, os ombros mais estreitos); o quadril que o `seguir` anda vai junto
     // (… e o esqueleto ganha os inversos de ligação DELE: a malha do arquivo está na forma verdadeira)
-    const ossos = this.ossosDoEsqueleto, arq = corpoDeArquivo(this.raca), inv = this.esqueleto.boneInverses;
+    const ossos = this.esqueleto.bones, arq = corpoDeArquivo(this.raca), inv = this.esqueleto.boneInverses;
     ossos.forEach((b, i) => b.position.copy(this.ossosDeResto[i]));
     if (arq) {
       const ligacao = this.pecas[0].bindMatrix;
@@ -895,9 +898,6 @@ export class CorpoGuerreiro {
       const h = fix?.anda[this.ordem.indexOf('Hips')];
       if (h) this.hipRestoG.add(h.clone().applyMatrix3(new THREE.Matrix3().setFromMatrix4(ligacao)));
     }
-    // (os ossos das molas, parados, com o inverso da cabeça de agora)
-    const iCab = this.ordem.indexOf('Head');
-    if (iCab >= 0) for (let j = this.ordem.length; j < inv.length; j++) inv[j].copy(inv[iCab]);
     return antes !== this.altura * 1000 + this.maos;
   }
 
@@ -905,7 +905,7 @@ export class CorpoGuerreiro {
   correcao() {
     const c = Assets.esqueletos?.guerreiro, chave = c ? JSON.stringify(c) : '';
     if (this.correcaoFeita?.chave !== chave) {
-      this.correcaoFeita = { chave, feita: c ? esqueletoCorrigido(c, this.ossosDoEsqueleto, this.ordem, this.inversos, this.pecas[0].bindMatrix, this.ossosDeResto) : null };
+      this.correcaoFeita = { chave, feita: c ? esqueletoCorrigido(c, this.esqueleto.bones, this.ordem, this.inversos, this.pecas[0].bindMatrix, this.ossosDeResto) : null };
     }
     return this.correcaoFeita.feita;
   }
@@ -1045,6 +1045,7 @@ export class CorpoGuerreiro {
       mats = [material, this.matTextura];
     }
     if (geo.attributes.camada) for (const m of [].concat(mats)) comCamada(m);   // (a armadura de arquivo com CAMADA: na frente da pele onde as duas se encostam)
+    if (geo.attributes.molaA) for (const m of [].concat(mats)) comDesvio(m, this.desvioDasMolas);   // (as molas do cabelo: o desvio somado no shader, molas.js)
     if (!this.fundida) {
       this.fundida = new THREE.SkinnedMesh(geo, mats);
       this.fundida.name = 'guerreiro-fundido';
@@ -1089,20 +1090,20 @@ export class CorpoGuerreiro {
     this.piscaEm = 0.5 + Math.random() * 4;   // (cada um no seu tempo)
   }
 
-  // A PISCADA: de tempos em tempos a pálpebra desce, fica e sobe (os tempos: `PISCADA`), um
-  // degrau por geometria. `fechados`: os olhos fecham e ficam (morto). A cada quadro, depois
-  // do `seguir` (character.js)
-  // AS MOLAS DO CABELO (molas.js), a cada quadro, depois da animação (character.js `update`)
-  // (é só desenho: se der erro, as molas DESTE boneco desligam e o cabelo fica preso à cabeça — o laço do jogo não para)
+  // AS MOLAS DO CABELO (molas.js), a cada quadro, depois da animação (character.js `update`). É só desenho: se der erro, as molas
+  // DESTE boneco desligam e o cabelo fica como na fase 1 — o laço do jogo não para
   molas(dt) {
     if (this.molasQuebradas) return;
     try { moverMolas(this, dt); } catch (e) {
       this.molasQuebradas = true;
-      for (const o of this.ossosDasMolas ?? []) { o.matrix.identity(); if (o.parent) o.matrixWorld.copy(o.parent.matrixWorld); }
+      for (const v of this.desvioDasMolas.value) v.set(0, 0, 0);
       console.warn('[molas do cabelo] falharam, desligadas neste boneco:', e);
     }
   }
 
+  // A PISCADA: de tempos em tempos a pálpebra desce, fica e sobe (os tempos: `PISCADA`), um
+  // degrau por geometria. `fechados`: os olhos fecham e ficam (morto). A cada quadro, depois
+  // do `seguir` (character.js)
   piscar(dt, fechados = false) {
     const m = this.palpebras, etapas = this.etapasDaPiscada, mat = [].concat(this.fundida?.material)[0];
     // (os cílios com o material de agora — o do jogador remoto é uma cópia, o do fantasma é translúcido — e só com o corpo)

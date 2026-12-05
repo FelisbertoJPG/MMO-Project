@@ -1,5 +1,5 @@
 {
-  "proximo": 29,
+  "proximo": 30,
   "tarefas": [
     {
       "id": "T-001",
@@ -432,6 +432,25 @@
         "régua mola: padrão 0 (penteado.js MEDIDAS e o molde()); longoComFranjas com mola 0.2 no penteados.json (a forma e a do humano:arquivo3)",
         "os outros cabelos de molde ficam na fase 1 (o comprido vai com o tronco, sem balanço)",
         "versao 2026-12-05.4; não visto no jogo"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-05"
+    },
+    {
+      "id": "T-029",
+      "titulo": "Molas do Longo com Franjas: a versão pelo shader (fase 1 + desvio por cima) e a comparação lado a lado",
+      "pedido": "as malhas ficam se distorcendo no penteado… até pq parado as mechas do ombro se distorcem / pode se quiser testar em cima delas e depois testar a parte e me mostras os dois lado a lado caminhando, ent opino qual ficou melhor / [o dono escolheu] B",
+      "area": "aparencia-e-racas",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-05",
+      "notas": [
+        "molas.js: o jeito desvio (MOLAS.modo; comDesvio no shader do corpo, atributos molaA/molaB na faixa do cabelo, uniforme por boneco); o padrão segue ossos",
+        "comparação gravada no Chrome sem janela (porta 5188, saves intactos): a Feminino com o Longo com Franjas andando e parando, cada jeito numa sessão (a 2ª gravação na mesma página saía sem desenho)",
+        "não publicado: espera o dono escolher A (ossos) ou B (desvio)",
+        "o dono escolheu B: a versão de ossos saiu (os 32 HeadMola, o MOLAS.modo); o esqueleto voltou aos 54",
+        "conferido no jogo (5188, Chrome sem janela): a versão final grava igual à B aprovada, sem erro na página, saves intactos",
+        "decisão em planejamento/decisoes/2026-12-05-molas-do-cabelo-pelo-shader.md; versao 2026-12-05.5"
       ],
       "atalho": false,
       "fechada": "2026-12-05"
