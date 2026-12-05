@@ -1,5 +1,5 @@
 {
-  "proximo": 27,
+  "proximo": 28,
   "tarefas": [
     {
       "id": "T-001",
@@ -399,6 +399,23 @@
         "penteado.js, forma molde: abaixo da nuca (pele presa à Head), em 8 cm, os pesos passam aos da pele do tronco mais perto (sem braço)",
         "vale para todo cabelo de molde; fase 2 (molas) só proposta",
         "versao 2026-12-05.2; não visto no jogo nem no editor (o dono olha no localhost)"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-05"
+    },
+    {
+      "id": "T-027",
+      "titulo": "Cabelo de molde com molas (fase 2): ossos de cabelo que balançam e colidem com o corpo",
+      "pedido": "pode fazer a fase 2 agora",
+      "area": "aparencia-e-racas",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-05",
+      "notas": [
+        "js/molas.js: cadeias por setor (8 × 4 ossos no máximo), Verlet com alvo = a fase 1, colisores cápsula da pele com raio por junta",
+        "esqueleto: 32 HeadMola no fim (ossosDoEsqueleto = os 54); réguas mola/pesoMola/solta na forma molde",
+        "teste de fumaça no Node ok; não visto no jogo nem no editor; vai junto o penteados.json do dono (o ajuste do Longo com Franjas na Feminino)",
+        "versao 2026-12-05.3"
       ],
       "atalho": false,
       "fechada": "2026-12-05"

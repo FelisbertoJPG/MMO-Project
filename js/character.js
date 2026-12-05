@@ -184,6 +184,8 @@ export class CharacterModel {
     if (comDuas && e.ik > 0.01) this.segurarComAsDuas(this.pesoDuasMaos * e.ik);
     else if (comDuas) this.girarArma(1, e);
     else if (this.slotR?.userData.girada) this.girarArma(0);   // largou: a arma volta à pegada de uma mão
+    // as MOLAS do cabelo comprido (molas.js): por último, com a pose do quadro pronta
+    this.guerreiro?.molas?.(dt);
   }
 
   // o giro da arma na mão direita que a EMPUNHADURA pede (só com as duas mãos), no peso

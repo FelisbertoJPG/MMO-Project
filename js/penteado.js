@@ -60,6 +60,7 @@ import * as THREE from 'three';
 import { texelClaro } from './casca.js';
 import { Assets, NUMERO_DOS_CORPOS } from './assets.js';   // (o cabelo dos corpos de arquivo: a forma `malha`; só lido ao desenhar)
 import { triangulosDe, raio, raioDe, grudar, lugar, normalLisa, pesos, misturar } from './ima.js';
+import { cadeiasDoCabelo, colisoresDoCorpo } from './molas.js';
 
 // OS MOLDES (06/11/2026, o "Lobo preguiçoso": o cabelo do busto do Meshy, colado no Masculino jovem e levado para cá por
 // ferramentas/penteados/molde-da-colagem.mjs): as malhas de cabelo de ARQUIVO, `assets/penteados/<nome>.json` — { pos (cm, pose T),
@@ -437,7 +438,8 @@ export const MEDIDAS = {
   molde: [['molde', 'qual molde (nº em MOLDES)', 0, 0, 99, 1], ['escala', 'tamanho', 1, 0.5, 1.6, 0.01], ['largura', 'largura', 1, 0.5, 1.6, 0.01],
     ['altura', 'altura', 1, 0.5, 1.6, 0.01], ['fundo', 'fundo', 1, 0.5, 1.6, 0.01], ['x', 'para o lado (cm)', 0, -10, 10, 0.1], ['y', 'para cima (cm)', 0, -10, 10, 0.1],
     ['z', 'para a frente (cm)', 0, -10, 10, 0.1], ['giro', 'giro (graus)', 0, -45, 45, 0.5], ['inclina', 'inclinação (graus, + para trás)', 0, -45, 45, 0.5],
-    ['folga', 'longe da pele (cm)', 0.4, 0, 3, 0.05], ['tomBaixo', 'tom embaixo', 0.8, 0.3, 1.5, 0.01], ['tomCima', 'tom em cima', 1.08, 0.3, 1.5, 0.01]],
+    ['folga', 'longe da pele (cm)', 0.4, 0, 3, 0.05], ['tomBaixo', 'tom embaixo', 0.8, 0.3, 1.5, 0.01], ['tomCima', 'tom em cima', 1.08, 0.3, 1.5, 0.01],
+    ['mola', 'molas: firmeza (0 = sem)', 0.2, 0, 1, 0.01], ['pesoMola', 'molas: peso', 1, 0, 3, 0.05], ['solta', 'molas: amortecer', 0.1, 0, 0.9, 0.01]],
 };
 /** Uma forma NOVA do cabelo, com as medidas de exemplo (as de `MEDIDAS`). */
 export const formaNova = (forma) => [forma, Object.fromEntries((MEDIDAS[forma] ?? []).map(([k, , p]) => [k, JSON.parse(JSON.stringify(p))]))];
@@ -744,10 +746,11 @@ const FORMAS = {
   // expelido porém manter a malha colada": empurrar cada ponto sozinho achatava as mechas compridas na pele e a nuca sumia).
   // O resultado fica guardado por molde, cabeça e réguas (`EXPELIDOS`): mudar a cor ou a roupa não refaz a conta. O tom, de
   // `tomBaixo` a `tomCima`.
-  molde(m, c, { molde = 0, escala = 1, largura = 1, altura = 1, fundo = 1, x = 0, y = 0, z = 0, giro = 0, inclina = 0, folga = 0.4, tomBaixo = 0.8, tomCima = 1.08 }) {
+  molde(m, c, { molde = 0, escala = 1, largura = 1, altura = 1, fundo = 1, x = 0, y = 0, z = 0, giro = 0, inclina = 0, folga = 0.4, tomBaixo = 0.8, tomCima = 1.08, mola = 0.2, pesoMola = 1, solta = 0.1 }) {
     const nome = MOLDES[Math.round(molde)], md = MOLDES_LIDOS.get(nome), cab = !c.elmo && md ? c.cabeca() : null;
     if (!cab) return;
-    const P = md.pos, chave = `${nome}|${cab.marca}|${[escala, largura, altura, fundo, x, y, z, giro, inclina, folga].join()}`;
+    const comMolas = mola > 0 && c.baseDasMolas != null;
+    const P = md.pos, chave = `${nome}|${cab.marca}|${[escala, largura, altura, fundo, x, y, z, giro, inclina, folga, comMolas].join()}`;
     let fim = EXPELIDOS.get(chave);
     if (!fim) {
       // (no lugar FINAL — o da pele de quem veste —; daí para fora da pele)
@@ -765,15 +768,26 @@ const FORMAS = {
       // E O COMPRIMENTO (05/12/2026; o dono: "na hora do personagem se movimentar, o cabelo atravessa"): o que desce abaixo da NUCA
       // passa aos poucos, em DESCE cm, para os ossos da pele do tronco mais perto (pescoço, costas, clavículas; nunca o braço) — preso
       // só à cabeça, o cabelo comprido girava com ela e entrava nos ombros e nas costas ao virar o rosto, rolar ou golpear)
-      const ossos = [], nuca = cab.nuca();
-      for (let i = 0; i < P.length; i += 3) {
-        const g = cab.ossosPerto(fim[i], fim[i + 1], fim[i + 2]), t = g ? entre((Math.abs(g.s) - 1) / (GRUDA - 1)) : 1;
+      const nuca = cab.nuca();
+      const fase1 = (px, py, pz) => {
+        const g = cab.ossosPerto(px, py, pz), t = g ? entre((Math.abs(g.s) - 1) / (GRUDA - 1)) : 1;
         let w = t >= 1 ? c.CABECA : t <= 0 ? g.w : misturar([[g.w, 1 - t], [c.CABECA, t]]);
-        const f = entre((nuca - fim[i + 1]) / DESCE), b = f > 0 ? cab.ossosDoTronco(fim[i], fim[i + 1], fim[i + 2]) : null;
+        const f = entre((nuca - py) / DESCE), b = f > 0 ? cab.ossosDoTronco(px, py, pz) : null;
         if (b) w = f >= 1 ? b : misturar([[w, 1 - f], [b, f]]);
-        ossos.push(w);
+        return w;
+      };
+      const ossos = [];
+      for (let i = 0; i < P.length; i += 3) ossos.push(fase1(fim[i], fim[i + 1], fim[i + 2]));
+      // (AS MOLAS, a fase 2 — molas.js: as cadeias do cabelo comprido, os colisores do corpo e os pontos indo com as cadeias)
+      let molas = null;
+      if (comMolas) {
+        const cd = cadeiasDoCabelo(fim, { nuca, cranio: cab.cranio, fase1, base: c.baseDasMolas });
+        if (cd) {
+          for (let i = 0; i < P.length; i += 3) ossos[i / 3] = cd.pesoDoPonto(fim[i], fim[i + 1], fim[i + 2], ossos[i / 3]);
+          molas = { cadeias: cd.cadeias, colisores: colisoresDoCorpo(cab.pontosDaPele(), cab.juntas, c.ORDEM, cd.cadeias) };
+        }
       }
-      fim = { pos: fim, ossos };
+      fim = { pos: fim, ossos, molas };
       if (EXPELIDOS.size > 40) EXPELIDOS.delete(EXPELIDOS.keys().next().value);
       EXPELIDOS.set(chave, fim);
     }
@@ -786,6 +800,7 @@ const FORMAS = {
       cantos.push({ p: new THREE.Vector3(fim.pos[i], fim.pos[i + 1], fim.pos[i + 2]), cor: c.tom(tomBaixo + (tomCima - tomBaixo) * f), w: fim.ossos[i / 3] });
     }
     for (let t = 0; t + 2 < md.idx.length; t += 3) m.v.push(cantos[md.idx[t]], cantos[md.idx[t + 1]], cantos[md.idx[t + 2]]);
+    if (fim.molas) m.molas = { ...fim.molas, cabeca: c.CABECA.o[0], firmeza: mola, peso: pesoMola, solta };
   },
 
   // A BOLA (26/10/2026, os dois coques): o coque REDONDO e facetado do low poly — um icosaedro dividido `detalhe` vezes
@@ -1266,7 +1281,7 @@ const FRENTE = new THREE.Vector3(0, 0, 1), TRAS = new THREE.Vector3(0, 0, -1);
  *  - `modelo`: uma geometria já pronta da malha fundida (os atributos saem do mesmo tipo:
  *    o `mergeGeometries` recusa tipos diferentes); `mapa`: a textura do corpo.
  */
-export function geometriaDoPenteado({ id, chave, barba, sobrancelha, cor, elmo, apoio, pecaDaBarba, pecaDaSobrancelha, pecaDoRosto, pecaDaCabeca, corpo, ordem, deformador, escala, rosto, largo, modelo, mapa }) {
+export function geometriaDoPenteado({ id, chave, barba, sobrancelha, cor, elmo, apoio, pecaDaBarba, pecaDaSobrancelha, pecaDoRosto, pecaDaCabeca, corpo, ordem, deformador, escala, rosto, largo, modelo, mapa, molas = false }) {
   const formas = [...(formasDoPenteado(id, chave) ?? []), ...(BARBAS[barba]?.formas ?? []), ...(SOBRANCELHAS[sobrancelha]?.formas ?? [])];
   if (!formas.length) return null;
   const base = new THREE.Color(cor ?? COR_PADRAO), cabeca = Math.max(0, ordem.indexOf('Head'));
@@ -1296,6 +1311,8 @@ export function geometriaDoPenteado({ id, chave, barba, sobrancelha, cor, elmo, 
   };
   const c = {
     elmo, k: escala, largo: largo ?? (() => 1), CABECA: { o: [cabeca, 0, 0, 0], p: [1, 0, 0, 0] },
+    // (as MOLAS do cabelo — molas.js: os ossos delas vêm no fim do esqueleto, depois dos da `ordem`; sem `molas`, o cabelo não as tem)
+    ORDEM: ordem, baseDasMolas: molas ? ordem.length : null,
     // o tom do cabelo: mais escuro na raiz, mais claro na ponta (o claro soma um pouco: no preto, só multiplicar não aparecia)
     tom: (f) => base.clone().multiplyScalar(f).addScalar(Math.max(0, f - 1) * 0.1),
     firme: (p) => deformador(p, c.CABECA.o, c.CABECA.p),
@@ -1371,7 +1388,10 @@ export function geometriaDoPenteado({ id, chave, barba, sobrancelha, cor, elmo, 
         }
         return achado < 0 ? null : corpoW[achado];
       };
-      return (daCabeca = { cranio, marca, nuca: () => (tronco(), nuca), ossosDoTronco, expelir: (pos, idx, folga) => pele.expelir(pos, idx, folga), ossosPerto: (x, y, z) => pele.ossosPerto(x, y, z) });
+      // (para os COLISORES das molas: cada ponto da pele com o osso que mais o move — molas.js `colisoresDoCorpo`)
+      let pontos = null;
+      const pontosDaPele = () => pontos ??= tris.flatMap((t) => t.map((k) => [k.p.x, k.p.y, k.p.z, k.o[k.w.indexOf(Math.max(...k.w))]]));
+      return (daCabeca = { cranio, marca, nuca: () => (tronco(), nuca), ossosDoTronco, pontosDaPele, juntas: corpo?.juntas ?? null, expelir: (pos, idx, folga) => pele.expelir(pos, idx, folga), ossosPerto: (x, y, z) => pele.ossosPerto(x, y, z) });
     },
     // a barba do modelo em triângulos presos à pele, e a parte de cada um
     barba: () => daBarba ??= presos(pecaDaBarba).map((t) => ({ cantos: t, parte: parteDaBarba(Math.abs(t[0].p.x + t[1].p.x + t[2].p.x) / 3, (t[0].p.y + t[1].p.y + t[2].p.y) / 3, (t[0].p.z + t[1].p.z + t[2].p.z) / 3) })),
@@ -1413,6 +1433,7 @@ export function geometriaDoPenteado({ id, chave, barba, sobrancelha, cor, elmo, 
   g.userData.partes = { cabelo: [0, ate(nc)], barba: [ate(nc), ate(nb)], sobrancelhas: [ate(nb), n] };
   // … e cada FORMA do cabelo, [de, até] (a aba Cabelo do editor acende a escolhida e acha a que foi clicada)
   g.userData.formas = Array.from({ length: nc }, (_, i) => [ate(i), fim[i]]);
+  g.userData.molas = m.molas ?? null;
   return g;
 }
 
