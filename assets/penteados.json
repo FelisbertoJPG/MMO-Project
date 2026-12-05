@@ -283,10 +283,10 @@
     "longoComFranjas": {
       "nome": "Longo com Franjas",
       "formas": [
-        ["molde", {"molde":6}]
+        ["molde", {"molde":6,"mola":0.2}]
       ],
       "corpos": {
-        "humano:arquivo3": {"formas":[["molde",{"molde":6,"escala":1.45,"y":-2.1}]]}
+        "humano:arquivo3": {"formas":[["molde",{"molde":6,"escala":1.45,"y":-2.1,"mola":0.2}]]}
       }
     }
   }

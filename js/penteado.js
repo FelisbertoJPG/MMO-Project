@@ -439,7 +439,7 @@ export const MEDIDAS = {
     ['altura', 'altura', 1, 0.5, 1.6, 0.01], ['fundo', 'fundo', 1, 0.5, 1.6, 0.01], ['x', 'para o lado (cm)', 0, -10, 10, 0.1], ['y', 'para cima (cm)', 0, -10, 10, 0.1],
     ['z', 'para a frente (cm)', 0, -10, 10, 0.1], ['giro', 'giro (graus)', 0, -45, 45, 0.5], ['inclina', 'inclinação (graus, + para trás)', 0, -45, 45, 0.5],
     ['folga', 'longe da pele (cm)', 0.4, 0, 3, 0.05], ['tomBaixo', 'tom embaixo', 0.8, 0.3, 1.5, 0.01], ['tomCima', 'tom em cima', 1.08, 0.3, 1.5, 0.01],
-    ['mola', 'molas: firmeza (0 = sem)', 0.2, 0, 1, 0.01], ['pesoMola', 'molas: peso', 1, 0, 3, 0.05], ['solta', 'molas: amortecer', 0.1, 0, 0.9, 0.01]],
+    ['mola', 'molas: firmeza (0 = sem)', 0, 0, 1, 0.01], ['pesoMola', 'molas: peso', 1, 0, 3, 0.05], ['solta', 'molas: amortecer', 0.1, 0, 0.9, 0.01]],
 };
 /** Uma forma NOVA do cabelo, com as medidas de exemplo (as de `MEDIDAS`). */
 export const formaNova = (forma) => [forma, Object.fromEntries((MEDIDAS[forma] ?? []).map(([k, , p]) => [k, JSON.parse(JSON.stringify(p))]))];
@@ -746,7 +746,7 @@ const FORMAS = {
   // expelido porém manter a malha colada": empurrar cada ponto sozinho achatava as mechas compridas na pele e a nuca sumia).
   // O resultado fica guardado por molde, cabeça e réguas (`EXPELIDOS`): mudar a cor ou a roupa não refaz a conta. O tom, de
   // `tomBaixo` a `tomCima`.
-  molde(m, c, { molde = 0, escala = 1, largura = 1, altura = 1, fundo = 1, x = 0, y = 0, z = 0, giro = 0, inclina = 0, folga = 0.4, tomBaixo = 0.8, tomCima = 1.08, mola = 0.2, pesoMola = 1, solta = 0.1 }) {
+  molde(m, c, { molde = 0, escala = 1, largura = 1, altura = 1, fundo = 1, x = 0, y = 0, z = 0, giro = 0, inclina = 0, folga = 0.4, tomBaixo = 0.8, tomCima = 1.08, mola = 0, pesoMola = 1, solta = 0.1 }) {
     const nome = MOLDES[Math.round(molde)], md = MOLDES_LIDOS.get(nome), cab = !c.elmo && md ? c.cabeca() : null;
     if (!cab) return;
     const comMolas = mola > 0 && c.baseDasMolas != null;
