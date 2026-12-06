@@ -1,5 +1,5 @@
 {
-  "proximo": 30,
+  "proximo": 32,
   "tarefas": [
     {
       "id": "T-001",
@@ -454,6 +454,42 @@
       ],
       "atalho": false,
       "fechada": "2026-12-05"
+    },
+    {
+      "id": "T-030",
+      "titulo": "Armadura de couro para a Feminino (gerar na Meshy; o dono ajusta no editor)",
+      "pedido": "gera uma armadura de couro pra versão feminina agora, na sequencia nós ajustamos ela no corpo pelo editor",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "fazendo",
+      "aberta": "2026-12-05",
+      "notas": [
+        "Meshy text-to-3d, smart topology meshy-t2.5, 1500 alvo → 1.339 triângulos, só malha, 5 créditos (tarefa 01a2475f-44c7-7396-b642-5f7d78532367)",
+        "veio um casaco justo com mangas compridas, ombreiras, laço na frente e gola alta",
+        "no editor: pecas/modelos/armadura-peitoral-couro-fem.glb + soltos.json (encaixe armadura); o original também no scratchpad",
+        "falta: o dono ajusta no corpo (aba Armaduras) e salva",
+        "o dono: \"putz, ela tem mangas longas, vai ficar dificil de trabalhar\" → versão sem mangas (781 △): soltei a faixa da cava (y 0,10–0,34, |x| > 0,15), cada manga virou um pedaço e saiu inteira; da faixa ficou só o que se liga ao tronco por aresta; os 2 punhos soltos saíram",
+        "no editor: armadura-peitoral-couro-fem-sem-mangas.glb (soltos.json), o original segue na lista",
+        "o dono: \"manda refazer sem mangas, pq essa remoção q tu fez n ficou boa\" → gerar de novo na Meshy (t2.5, 5 créditos) pedindo o corpete já sem mangas; a versão cortada sai da lista",
+        "2ª geração (tarefa 01a24c72-a763-7533-bccb-f8831be4af5d, t2.5, 5 créditos): corpete com laço, sem manga comprida — tem uma manguinha curta que cobre só o ombro; 1.331 △",
+        "no editor: armadura-corpete-couro-fem.glb (soltos.json, \"corpete de couro FEMININO (Meshy, sem mangas)\") no lugar da versão cortada, que saiu (cópia no scratchpad)"
+      ],
+      "atalho": false
+    },
+    {
+      "id": "T-031",
+      "titulo": "Pose A do editor (aba Armaduras): o ombro da Modelo 4 entra no tronco",
+      "pedido": "pose A da personagem ta bugada, n sei aonde ta o eixo, mas os ombros entrak dentro do corpor da personagem",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-06",
+      "notas": [
+        "a causa: a Modelo 4 tem \"corpo\" tamanho 0,87 (humano:arquivo3); a pose montada do editor gira em volta de ctx.juntas, as juntas do ARQUIVO (sem as partes editadas) — o ombro a 152,6 cm, a malha com ele a ~132,7: o braço gira 20 cm acima do ombro e entra no tronco. O jogo já leva as juntas com as partes (guerreiro.js, juntasDaModelagem, 26/11/2026); o editor não",
+        "conserto no editor (modelagempagina.js): juntasEditadas/juntasDaVista — a vista, a colagem, o esqueleto (e o vestir no esqueleto), o encaixe no tronco e o boneco ao lado giram em volta das juntas com as partes; o ombro da Modelo 4 sai de 152,6 para 132,7 cm. Só sintaxe conferida (node --check); não visto na tela"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-06"
     }
   ]
 }
