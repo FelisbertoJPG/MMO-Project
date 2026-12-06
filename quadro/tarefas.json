@@ -1,5 +1,5 @@
 {
-  "proximo": 33,
+  "proximo": 34,
   "tarefas": [
     {
       "id": "T-001",
@@ -507,6 +507,24 @@
         "só sintaxe conferida; não visto na tela"
       ],
       "atalho": false
+    },
+    {
+      "id": "T-033",
+      "titulo": "Armadura salva pelo editor desce para a barriga (o corpo com partes editadas) e o nome sugerido passa de 40",
+      "pedido": "salvei, soq ela bugou \"não vesti no esqueleto: o nome da armadura (letras ou números, até 40)\" e depois de salva ficou a armadura na barriga da personagem",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-06",
+      "notas": [
+        "o nome: a sugestão vinha do rótulo do modelo solto, \"Corpete de couro FEMININO (Meshy, sem mangas)\" = 45 letras",
+        "a barriga: o editor grava a armadura na malha COM as partes da aba Modelo (Modelo 4: corpo 87%, cabeça 88%) e o jogo põe as partes por cima da armadura de arquivo também → ela encolhe de novo (y 86–142 vira 75–124). Medido: o corpete gravado fica a 2,4 cm (mediana) da pele a 87% e a 4,4 da de 100%",
+        "o da-colagem.mjs tem o mesmo erro (a colagem está na malha com as partes; os pesos e o esconde saem da pele do arquivo)",
+        "conserto: js/partes.js (PARTES saiu do modelagem.js, que a reexporta) com desfazerPartes — a conta do passo 1 ao contrário (o Corpo inteiro e as partes de ossos, pelos pesos); ida e volta 1e-14 cm. O Salvar armadura do editor (passo 5b) e o da-colagem.mjs desfazem as partes antes de gravar; o nome sugerido sem parênteses e até 40, conferido no editor",
+        "o corpete gravado foi convertido (cópia do original no scratchpad) e gravado de novo pelo gravar.mjs: y 99–164 no arquivo; folga típica 2,7 cm da pele de 100%; esconde 403 triângulos (eram 114). Gola: 90% a 4,9 cm, máx 6,2; ombros: 90% a 3,4, máx 5,7. NÃO publicado: o dono ainda ajusta (T-030)"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-06"
     }
   ]
 }

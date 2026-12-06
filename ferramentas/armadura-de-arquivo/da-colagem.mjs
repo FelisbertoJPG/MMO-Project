@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { RAIZ, LUGARES, idDoNome, ID_VALIDO, lerCorpo, pele, soldar, pesosPelaPele, gravarArmadura, escondeDaArmadura } from './pele.mjs';
+import { desfazerPartes } from '../../js/partes.js';
 
 const args = process.argv.slice(2), opt = (k) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : null; };
 const [CHAVE, COLAGEM] = args, NOME = (opt('nome') ?? '').trim(), CORPO = opt('corpo') ?? '', LUGAR = opt('lugar') ?? '', CONJUNTO = Number(opt('conjunto'));
@@ -49,6 +50,16 @@ if (!tris.length) falhar('a colagem não tem triângulo inteiro');
 const nT = tris.length, pos = new Float32Array(nT * 9), idx = new Uint32Array(nT * 3), cor = new Uint8Array(nT * 3);
 tris.forEach((t, i) => { t.forEach((p, k) => { pos.set(p, (i * 3 + k) * 3); idx[i * 3 + k] = i * 3 + k; }); cor.set(corDe[i], i * 3); });
 const corpo = lerCorpo(CORPO);
+// (NO CORPO DO ARQUIVO — 06/12/2026, T-033; o dono: "depois de salva ficou a armadura na barriga da personagem": a colagem está na malha COM
+// as partes da aba Modelo (a Modelo 4: o "Corpo inteiro" a 87%) e o jogo põe as partes por cima da armadura também; os pesos e a pele que
+// ela esconde saem da pele do arquivo. As partes desfeitas — partes.js `desfazerPartes`: uma volta só com o "Corpo inteiro", os pesos
+// ali, e a volta de novo com eles, das de ossos também)
+if (Object.keys(ed?.partes ?? {}).length) {
+  const zeros = new Uint8Array(pos.length / 3 * 4), quase = Float32Array.from(desfazerPartes(pos, { partes: ed.partes, juntas: corpo.ossos, nomes: corpo.nomes, ossoDe: zeros, peso: zeros }));
+  const p0 = pesosPelaPele(quase, soldar(quase, idx, 2), corpo, pele(corpo.P, corpo.I));
+  pos.set(desfazerPartes(pos, { partes: ed.partes, juntas: corpo.ossos, nomes: p0.nomes, ossoDe: p0.ossoDe, peso: p0.peso }));
+  console.log(`[armadura] as partes da aba Modelo desfeitas (${Object.keys(ed.partes).join(', ')}): a armadura fica no corpo do arquivo`);
+}
 const esconde64 = opt('esconde'), esconde = esconde64 ? [...new Uint32Array(new Uint8Array(Buffer.from(esconde64, 'base64')).buffer)].filter((t) => t < corpo.I.length / 3) : null;
 const solda = soldar(pos, idx, 2);
 const { nomes, ossoDe, peso } = pesosPelaPele(pos, solda, corpo, pele(corpo.P, corpo.I));

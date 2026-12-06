@@ -74,6 +74,7 @@ import { Assets } from './assets.js';
 import { temFeminino, temArquivo, femininaDeArquivo, FEMININA_DE_ARQUIVO, masculinoDeArquivo, MASCULINO_DE_ARQUIVO, ORELHA, BUSTO } from './raca.js';
 import { pertoNoTriangulo } from './ima.js';
 import { naPele } from './aparencia.js';
+import { PARTES } from './partes.js';
 
 // o que cada pedaço da malha fundida é (o código de cada vértice em `ctx.origem`)
 export const ORIGENS = ['corpo', 'armadura', 'cabelo', 'barba', 'sobrancelhas', 'presas', 'busto', 'olhos'];
@@ -81,35 +82,8 @@ export const ORIGENS = ['corpo', 'armadura', 'cabelo', 'barba', 'sobrancelhas', 
 // (a casca de trás do olho apagado, `Eyes_casca` — pintura.js —, é pele; `armadura_<id>` é a armadura de arquivo, corpo-arquivo.js)
 export const origemDaPeca = (nome) => (nome === 'presas' ? 'presas' : /^(busto|top)_/.test(nome) ? 'busto' : /^Eyes(?!_casca)/.test(nome) ? 'olhos' : /^A[123]_|^casca_|^armadura_/.test(nome) ? 'armadura' : 'corpo');
 
-/**
- * As partes que se editam: { id, nome, e UMA regra — `tudo`, `ossos` (os nomes, no esqueleto
- * do guerreiro), `origem` ou `lugar` }; `pivo`: a junta (ou [a do lado +x, a do −x]) em
- * volta da qual ela cresce; `lados`: é um par (o x de `mover` é "para fora" nos dois).
- */
-export const PARTES = [
-  { id: 'corpo', nome: 'Corpo inteiro', tudo: true },
-  { id: 'cabeca', nome: 'Cabeça', ossos: /^Head$/, pivo: ['Head'] },
-  { id: 'cabelo', nome: 'Cabelo', origem: 'cabelo', pivo: ['Head'] },
-  { id: 'barba', nome: 'Barba', origem: 'barba', pivo: ['Head'] },
-  { id: 'sobrancelhas', nome: 'Sobrancelhas', origem: 'sobrancelhas', lados: true },
-  { id: 'olhos', nome: 'Olhos', origem: 'olhos', lados: true },
-  { id: 'orelhas', nome: 'Orelhas', lugar: 'orelha', lados: true },
-  { id: 'presas', nome: 'Presas', origem: 'presas', lados: true },
-  // (o pescoço divide o peso com a cabeça e o ombro: `regiao` o faz andar inteiro — `pesosDaParte`; sem `pivo`, cresce em volta do meio dele)
-  { id: 'pescoco', nome: 'Pescoço', regiao: 'pescoco' },
-  { id: 'pescocoCabeca', nome: 'Pescoço e cabeça', regiao: 'pescocoCabeca', pivo: ['Neck'] },
-  { id: 'ombros', nome: 'Ombros', ossos: /^Collar[LR]$/, pivo: ['CollarL', 'CollarR'], lados: true },
-  { id: 'peito', nome: 'Peito', ossos: /^Spine(001)?$/, pivo: ['Spine001'] },
-  { id: 'busto', nome: 'Busto e top', lugar: 'busto', lados: true },
-  { id: 'barriga', nome: 'Barriga', ossos: /^Spine00[23]$/, pivo: ['Spine003'] },
-  { id: 'quadril', nome: 'Quadril', ossos: /^Hips$/, pivo: ['Hips'] },
-  { id: 'bracos', nome: 'Braços', ossos: /^Arm[LR]$/, pivo: ['ArmL', 'ArmR'], lados: true },
-  { id: 'antebracos', nome: 'Antebraços', ossos: /^Elbow[LR]$/, pivo: ['ElbowL', 'ElbowR'], lados: true },
-  { id: 'maos', nome: 'Mãos', ossos: /^(Hand|Thumb|Index|Middle|Ring|Pinky)/, pivo: ['HandL', 'HandR'], lados: true },
-  { id: 'coxas', nome: 'Coxas', ossos: /^Thigh[lr]$/, pivo: ['Thighl', 'Thighr'], lados: true },
-  { id: 'canelas', nome: 'Canelas', ossos: /^Shin[lr]$/, pivo: ['Shinl', 'Shinr'], lados: true },
-  { id: 'pes', nome: 'Pés', ossos: /^(Foot[lr]|Toe[LR])$/, pivo: ['Footl', 'Footr'], lados: true },
-];
+// (as PARTES moram em partes.js — 06/12/2026: sem dependência, as ferramentas do Node e o editor usam a mesma lista e a conta ao contrário, `desfazerPartes`)
+export { PARTES };
 const PARTE = new Map(PARTES.map((p) => [p.id, p]));
 
 /** A chave do corpo da raça `raca` (o dígito da aparência; 0 = humano) no `sexo` dela. */
