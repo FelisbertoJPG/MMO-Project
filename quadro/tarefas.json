@@ -1,5 +1,5 @@
 {
-  "proximo": 32,
+  "proximo": 33,
   "tarefas": [
     {
       "id": "T-001",
@@ -490,6 +490,23 @@
       ],
       "atalho": false,
       "fechada": "2026-12-06"
+    },
+    {
+      "id": "T-032",
+      "titulo": "Salvar armadura do editor: aceitar a peça já aplicada (Enter) e dizer o que falta",
+      "pedido": "acho q salvei, confere, esse processo de salvar ainda n ta bem feito, quenem cliquei numa opção de salvar e deu cole a armadura antes … e a outra deu abra a peça em modelo solto (CORPO, acima) antes",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-06",
+      "fechada": "2026-12-06",
+      "notas": [
+        "conferido: nada gravado (lista.json e modelagem.json iguais)",
+        "o Salvar armadura só aceitava a peça SOLTA (colada sem Enter); aplicada, dava \"cole a armadura antes\". Agora traz de volta (o mexer) a última colagem de armadura desta sessão (colagensDeArmadura) e segue; aberto num modelo solto, manda trocar para o corpo; as colagens gravadas do corpo (fecharpescoco) ficam de fora",
+        "o \"abra a peça em modelo solto\" é do outro caminho (vestir no corpo / gravar no jogo, seção PEÇA), que pede a peça aberta",
+        "só sintaxe conferida; não visto na tela"
+      ],
+      "atalho": false
     }
   ]
 }
