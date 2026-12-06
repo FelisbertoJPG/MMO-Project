@@ -1,5 +1,5 @@
 {
-  "proximo": 34,
+  "proximo": 35,
   "tarefas": [
     {
       "id": "T-001",
@@ -522,6 +522,22 @@
         "o da-colagem.mjs tem o mesmo erro (a colagem está na malha com as partes; os pesos e o esconde saem da pele do arquivo)",
         "conserto: js/partes.js (PARTES saiu do modelagem.js, que a reexporta) com desfazerPartes — a conta do passo 1 ao contrário (o Corpo inteiro e as partes de ossos, pelos pesos); ida e volta 1e-14 cm. O Salvar armadura do editor (passo 5b) e o da-colagem.mjs desfazem as partes antes de gravar; o nome sugerido sem parênteses e até 40, conferido no editor",
         "o corpete gravado foi convertido (cópia do original no scratchpad) e gravado de novo pelo gravar.mjs: y 99–164 no arquivo; folga típica 2,7 cm da pele de 100%; esconde 403 triângulos (eram 114). Gola: 90% a 4,9 cm, máx 6,2; ombros: 90% a 3,4, máx 5,7. NÃO publicado: o dono ainda ajusta (T-030)"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-06"
+    },
+    {
+      "id": "T-034",
+      "titulo": "Corpete da Feminino: aproximar a gola e os ombros da pele",
+      "pedido": "pode aproximar a gola e os ombros",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-06",
+      "notas": [
+        "antes: gola 90% a 4,9 cm da pele (máx 6,2); ombros 90% a 3,4 (máx 5,7). Plano: a casca da gola e dos ombros até ~0,8 cm da pele, sumindo para o resto, a espessura do couro mantida, nenhum triângulo sai",
+        "pele.mjs justarRegioes + gravar.mjs --justar gola,ombros [--folga 0.8]: a face de fora vai até a folga só na máscara (gola: acima do pé do pescoço, perto do meio; ombros: da junta para fora, na altura dela), sumindo em volta; a de dentro e as tampas com o ponto de fora mais perto, os laços com a peça; trava: nenhum ponto da face de fora fica a menos de metade da folga (o alisado afundava o sovaco). Nenhum triângulo sai, pesos ficam",
+        "corpete gravado: face de fora a 90% — gola 4,8→1,7 cm, ombros 3,1→2,1; pontos dentro da pele: gola 47→5, ombros 41→18. Prancha antes×depois (pose T) conferida. O de antes ficou no scratchpad. NÃO publicado (T-030). Salvar de novo pelo editor desfaz o justar: rodar o --justar outra vez"
       ],
       "atalho": false,
       "fechada": "2026-12-06"

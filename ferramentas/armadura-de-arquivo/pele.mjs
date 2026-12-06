@@ -465,3 +465,64 @@ export function gravarArmadura({ id, rotulo, corpo, lugar, conjunto, de, nomes, 
   fs.writeFileSync(camLista, `${JSON.stringify({ _leiame: 'As ARMADURAS DE ARQUIVO que o jogo carrega (js/assets.js `carregarArmadurasDeArquivo`): o id = assets/armaduras-de-arquivo/<id>.json. Gravada pelas ferramentas de ferramentas/armadura-de-arquivo/ (vestir.mjs, da-colagem.mjs — o "virar armadura" do editor).', armaduras: lista }, null, 2)}\n`);
   return { arquivo: path.relative(RAIZ, cam), substituidas };
 }
+
+/**
+ * JUSTAR REGIÕES (06/12/2026, T-034; o dono: "essa armadura fica fora do encaixe do personagem, a parte da gola e ombreiras" → "pode
+ * aproximar a gola e os ombros"): a armadura gravada (pose T, no corpo do arquivo) vai até `folga` cm da pele só onde a MÁSCARA pega —
+ * `gola` (acima do pé do pescoço, perto do meio) e `ombros` (de perto do ombro para fora, na altura dele) —, sumindo em volta: o resto fica
+ * como o dono a pôs. Quanto cada ponto anda sai da face de FORA (longe da pele e virada para fora), a distância dela alisada pela malha;
+ * a face de dentro e as tampas da Meshy andam com o ponto de fora mais perto (o couro mantém a espessura), e os pedaços pequenos (os
+ * laços) com o ponto da peça mais perto. Nenhum triângulo sai e os pesos ficam. Devolve { pos, mediu: { antes, depois } } — a folga de
+ * cada região (90% dos pontos de fora).
+ */
+export function justarRegioes(corpo, { pos, idx }, { regioes = ['gola', 'ombros'], folga = 0.8 } = {}) {
+  const X = Float32Array.from(pos), n = X.length / 3, { id, vizinhos } = soldar(X, idx), aPele = pele(corpo.P, corpo.I);
+  const unicos = [...new Set(id)], J = corpo.ossos, pescoco = J.Neck[1], ombroX = J.ArmL[0], ombroY = J.ArmL[1];
+  const s = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const mascara = (p) => {
+    const ax = Math.abs(p[0]);
+    const gola = regioes.includes('gola') ? s(p[1], pescoco - 9, pescoco - 4) * (1 - s(ax, 10, 14)) : 0;
+    const ombros = regioes.includes('ombros') ? s(ax, ombroX - 7, ombroX - 2) * s(p[1], ombroY - 16, ombroY - 11) : 0;
+    return Math.max(gola, ombros);
+  };
+  const regiao = (p) => (p[1] > pescoco - 6 && Math.abs(p[0]) < 9 ? 'gola' : Math.abs(p[0]) > ombroX - 3 && p[1] > ombroY - 12 ? 'ombros' : null);
+  // os pedaços: os grandes são a peça; os pequenos (laços, fivelas) andam com o ponto dela mais perto
+  const pai = Int32Array.from({ length: n }, (_, i) => i), raiz = (x) => { while (pai[x] !== x) x = pai[x] = pai[pai[x]]; return x; };
+  for (let t = 0; t < idx.length; t += 3) { const a = raiz(id[idx[t]]); pai[raiz(id[idx[t + 1]])] = a; pai[raiz(id[idx[t + 2]])] = a; }
+  const tam = new Map(); for (const v of unicos) { const r = raiz(v); tam.set(r, (tam.get(r) ?? 0) + 1); }
+  const maior = Math.max(...tam.values()), daPeca = (v) => tam.get(raiz(v)) >= 0.05 * maior;
+  const perto = (v, lista) => { let b = -1, bd = Infinity; for (const w of lista) { const d = (X[v * 3] - X[w * 3]) ** 2 + (X[v * 3 + 1] - X[w * 3 + 1]) ** 2 + (X[v * 3 + 2] - X[w * 3 + 2]) ** 2; if (d < bd) { bd = d; b = w; } } return b; };
+  const peca = unicos.filter(daPeca), soltos = unicos.filter((v) => !daPeca(v)), apoio = new Map(soltos.map((v) => [v, perto(v, peca)]));
+  const normaisDe = () => {
+    const N = new Float32Array(n * 3);
+    for (let t = 0; t < idx.length; t += 3) { const a = pt(X, idx[t]), b = pt(X, idx[t + 1]), c = pt(X, idx[t + 2]), f = cross(sub(b, a), sub(c, a)); for (let q = 0; q < 3; q++) { const u = id[idx[t + q]]; N[u * 3] += f[0]; N[u * 3 + 1] += f[1]; N[u * 3 + 2] += f[2]; } }
+    return N;
+  };
+  const medir = () => {
+    const r = { gola: [], ombros: [] };
+    const N = normaisDe();
+    for (const v of peca) { const p = pt(X, v), g = regiao(p), q = aPele.perto(p); if (g && dot(pt(N, v), q.fora) > 0) r[g].push(q.d); }
+    return Object.fromEntries(Object.entries(r).map(([k, l]) => { l.sort((a, b) => a - b); return [k, l.length ? { '90%': +l[Math.floor(l.length * 0.9)].toFixed(1), dentro: l.filter((d) => d < 0).length } : null]; }));
+  };
+  const antes = medir();
+  for (let volta = 0; volta < 3; volta++) {
+    // a normal de cada ponto (a soma das dos triângulos em volta): a face de fora é a virada para longe da pele
+    const N = normaisDe();
+    const D = new Map(), F = new Map(), M = new Map();
+    for (const v of peca) { const p = pt(X, v), q = aPele.perto(p); D.set(v, q.d); F.set(v, q.fora); M.set(v, mascara(p)); }
+    const fora = new Set(peca.filter((v) => dot(pt(N, v), F.get(v)) > 0 && M.get(v) > 0.01));
+    // (a distância da face de fora alisada por ela mesma: o relevo não vira degrau)
+    let S = new Map([...fora].map((v) => [v, D.get(v)]));
+    for (let it = 0; it < 3; it++) { const nS = new Map(S); for (const v of fora) { const vz = [...vizinhos[v]].filter((w) => S.has(w)); if (vz.length) nS.set(v, 0.5 * S.get(v) + 0.5 * media(vz.map((w) => S.get(w)))); } S = nS; }
+    const u = new Float32Array(n * 3), tem = new Set();
+    for (const v of fora) { const k = Math.max((folga - S.get(v)) * M.get(v), 0.5 * folga - D.get(v)), f = F.get(v); u[v * 3] = f[0] * k; u[v * 3 + 1] = f[1] * k; u[v * 3 + 2] = f[2] * k; tem.add(v); }
+    // (a face de dentro e as tampas: com o ponto de fora mais perto, vezes a máscara dela)
+    const lista = [...fora];
+    if (lista.length) for (const v of peca) if (!tem.has(v) && M.get(v) > 0.01) { const b = perto(v, lista), m = M.get(v) / Math.max(M.get(b), 1e-3); for (let k = 0; k < 3; k++) u[v * 3 + k] = u[b * 3 + k] * Math.min(1, m); }
+    // (alisado pela malha: a peça anda inteira)
+    for (let it = 0; it < 4; it++) { const nu = u.slice(); for (const v of peca) { const vz = [...vizinhos[v]].filter(daPeca); if (!vz.length) continue; for (let k = 0; k < 3; k++) nu[v * 3 + k] = 0.5 * u[v * 3 + k] + 0.5 * media(vz.map((w) => u[w * 3 + k])); } u.set(nu); }
+    for (const v of soltos) { const b = apoio.get(v); for (let k = 0; k < 3; k++) u[v * 3 + k] = u[b * 3 + k]; }
+    for (let v = 0; v < n; v++) { const r = id[v]; X[v * 3] += u[r * 3]; X[v * 3 + 1] += u[r * 3 + 1]; X[v * 3 + 2] += u[r * 3 + 2]; }
+  }
+  return { pos: X, mediu: { antes, depois: medir() } };
+}

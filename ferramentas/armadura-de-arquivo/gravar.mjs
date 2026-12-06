@@ -10,6 +10,7 @@
 //   `--sem-braco <meios.json | tudo>`: nesses (ou em todos) o braço não move mais a peça — pele.mjs `semBraco`; `--espelhar +x|-x`: fica esse
 //   lado e o outro é a cópia dele — pele.mjs `espelharArmadura`; `--atras <lugares.json> [--atras-cm 4]`: esses triângulos da pele (o lugar no
 //   arquivo do corpo) vão PARA TRÁS no desenho com ela vestida — a ponta que atravessa a peça some (guerreiro.js, a camada negativa);
+//   `--justar gola,ombros [--folga 0.8]`: essas regiões vão até a folga da pele, o resto fica — pele.mjs `justarRegioes`;
 //   `--previa <saida.json>`: grava só ali)
 // (28/11/2026, o dono: "a malha do peito por cima da malha da armadura (aquele problema das layers)": toda armadura gravada aqui é da
 // CAMADA 1 — desenhada na frente da pele onde as duas se encostam — e esconde a pele que fica debaixo dela ou na frente dela com ela logo
@@ -17,7 +18,7 @@
 // A última linha da saída é um JSON { ok, id, arquivo, triangulos, substituidas } (a rota do editor a lê).
 import fs from 'node:fs';
 import path from 'node:path';
-import { RAIZ, LUGARES, idDoNome, ID_VALIDO, gravarArmadura, lerCorpo, escondeDaArmadura, rigidaNoTronco, rigidaNasMarcas, semBraco, espelharArmadura } from './pele.mjs';
+import { RAIZ, LUGARES, idDoNome, ID_VALIDO, gravarArmadura, lerCorpo, escondeDaArmadura, rigidaNoTronco, rigidaNasMarcas, semBraco, espelharArmadura, justarRegioes } from './pele.mjs';
 
 const falhar = (m) => { console.error(`[armadura] ${m}`); console.log(JSON.stringify({ ok: false, erro: m })); process.exit(1); };
 const args = process.argv.slice(2), opcao = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
@@ -87,6 +88,13 @@ if (opcao('--espelhar')) {
   const r = rigidaNasMarcas(corpo, peca, graus, marcados);
   peca = { ...peca, pos: r.pos, ossoDe: r.ossoDe, peso: r.peso };
   console.log(`[armadura] evitar de distorcer: ${marcados.length} de ${meios.length} marcados achados; regiões rígidas: ${r.regioes.map((x) => `${x.triangulos} triângulos em ${x.osso}`).join(', ')}`);
+} else if (opcao('--justar')) {
+  // (JUSTAR: a gola e os ombros — ou o que vier — até a folga da pele, sumindo em volta; 06/12/2026, T-034, o dono: "pode aproximar a gola e os ombros")
+  const regioes = opcao('--justar').split(',').filter((r) => ['gola', 'ombros'].includes(r)), folga = Number(opcao('--folga') ?? 0.8) || 0.8;
+  if (!regioes.length) falhar('--justar: gola, ombros ou gola,ombros');
+  const r = justarRegioes(corpo, peca, { regioes, folga });
+  peca = { ...peca, pos: r.pos };
+  console.log(`[armadura] justar ${regioes.join(' e ')} a ${folga} cm da pele — a face de fora (90% dos pontos): antes ${JSON.stringify(r.mediu.antes)} cm, depois ${JSON.stringify(r.mediu.depois)} cm`);
 } else if (opcao('--atras')) {
   // (PARA TRÁS: a peça não muda — só a lista da pele que vai para trás no desenho, abaixo)
 } else if (graus >= 30 && !refazendo && Number.isFinite(e.bracos) && e.bracos >= 30) { const r = rigidaNoTronco(corpo, peca, graus); peca = { ...peca, pos: r.pos, ossoDe: r.ossoDe, peso: r.peso }; }
