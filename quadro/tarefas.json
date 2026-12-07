@@ -461,7 +461,7 @@
       "pedido": "gera uma armadura de couro pra versão feminina agora, na sequencia nós ajustamos ela no corpo pelo editor",
       "area": "corpo-e-animacao",
       "quem": "sessão",
-      "etapa": "fazendo",
+      "etapa": "feito",
       "aberta": "2026-12-05",
       "notas": [
         "Meshy text-to-3d, smart topology meshy-t2.5, 1500 alvo → 1.339 triângulos, só malha, 5 créditos (tarefa 01a2475f-44c7-7396-b642-5f7d78532367)",
@@ -472,9 +472,11 @@
         "no editor: armadura-peitoral-couro-fem-sem-mangas.glb (soltos.json), o original segue na lista",
         "o dono: \"manda refazer sem mangas, pq essa remoção q tu fez n ficou boa\" → gerar de novo na Meshy (t2.5, 5 créditos) pedindo o corpete já sem mangas; a versão cortada sai da lista",
         "2ª geração (tarefa 01a24c72-a763-7533-bccb-f8831be4af5d, t2.5, 5 créditos): corpete com laço, sem manga comprida — tem uma manguinha curta que cobre só o ombro; 1.331 △",
-        "no editor: armadura-corpete-couro-fem.glb (soltos.json, \"corpete de couro FEMININO (Meshy, sem mangas)\") no lugar da versão cortada, que saiu (cópia no scratchpad)"
+        "no editor: armadura-corpete-couro-fem.glb (soltos.json, \"corpete de couro FEMININO (Meshy, sem mangas)\") no lugar da versão cortada, que saiu (cópia no scratchpad)",
+        "aprovado pelo dono (\"pode publicar o corpete no jogo, ta aprovado\"): publicado na versão 2026-12-06.1 — o corpete com a gola e os ombros justados (T-034), o peito liso e simplificado (T-035) e espelhado do lado esquerdo dela (T-036): 748 triângulos, arm1_peito na Modelo 4"
       ],
-      "atalho": false
+      "atalho": false,
+      "fechada": "2026-12-06"
     },
     {
       "id": "T-031",
