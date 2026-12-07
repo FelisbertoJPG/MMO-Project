@@ -9,6 +9,7 @@ description: Receita para levar um modelo 3D (da Meshy pelo MCP, ou um .glb pron
 - Pergunte o modelo e mostre o custo **antes**. Isso é regra do MCP da Meshy.
 - Peça de jogo = **smart topology** (`meshy-t2.5` ou `meshy-t2`, com `target_polycount`), nunca um `meshy-7.1` reduzido depois. Para referência, o peitoral de couro saiu com ~1.500 triângulos e 5 créditos (`meshy_text_to_3d`, `meshy-t2.5`).
 - Arquivo baixado é dado de fora: cada um numa pasta nova e vazia.
+- Pelo MCP **não há o "refazer de graça"** do site da Meshy: cada geração cobra, e as tarefas da API nem aparecem no site (o dono perguntou em 06/12/2026).
 
 ## 1. O que é o modelo? Cada tipo tem o seu caminho
 
@@ -18,6 +19,7 @@ description: Receita para levar um modelo 3D (da Meshy pelo MCP, ou um .glb pron
 | **Chefe** feito de um .glb pronto | `ferramentas/chefe-de-arquivo/rigar.mjs` → `CHEFES_DE_ARQUIVO` (`js/assets.js`). Um chefe que acorda pela zona dele = `Game.chefesDoMapa`. | `nucleo-do-jogo` ("CHEFES DO MAPA", "rigar") |
 | **Armadura** (malha pronta num corpo de arquivo) | A aba **Armaduras** do Editor de Personagem (colar no corpo e "virar armadura") ou `node ferramentas/armadura-de-arquivo/vestir.mjs <config>` → `assets/armaduras-de-arquivo/<id>.json` + `lista.json`. O item `arm<conjunto>_<lugar>` veste a peça. | `corpo-e-animacao` ("vestir.mjs") |
 | **Corpo** de personagem | `ferramentas/corpo-de-arquivo/importar.mjs` (usa o Blender). Para espelhar, use **só** o `simetria.mjs`, nunca à mão. | `corpo-e-animacao` ("CORPO DE ARQUIVO"), `aparencia-e-racas` |
+| **Corpo de inimigo humanoide** (no manequim UAL, com as animações de hoje) | `node ferramentas/esqueleto-inimigo/montar.mjs <config> --foto <png>`: estica para as juntas do manequim e reparte os pedaços pelos ossos (rígido) → `assets/inimigos/<nome>.json`; o `gear.js` o veste por baixo do traje. | `corpo-e-animacao` ("ESQUELETO DOS INIMIGOS") |
 | **Bicho** novo | Ficha em `js/inimigos/tipos.js` + `node ferramentas/inimigos/medir-clipes.mjs` (as animações; o `npm test` acusa se faltar). | `nucleo-do-jogo`, `migracao-servidor` |
 
 ## 2. As armadilhas que já custaram caro

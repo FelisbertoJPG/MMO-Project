@@ -1,0 +1,24 @@
+{
+  "_": "O ESQUELETO DOS INIMIGOS (T-037): o modelo da Meshy (meshy-t2.5, pose T, sem textura) preso aos ossos do manequim UAL. Rode: node ferramentas/esqueleto-inimigo/montar.mjs ferramentas/esqueleto-inimigo/esqueleto.json [--foto <png>]",
+  "fonte": "esqueleto-meshy.glb",
+  "saida": "assets/inimigos/esqueleto.json",
+  "manequim": "assets/characters/UAL1.glb",
+  "altura": 1.82,
+  "_mapaY": "a altura (m, depois da escala) → a do manequim: tornozelo, joelho, quadril e o alto do crânio nas juntas dele",
+  "mapaY": [[0, 0], [0.10, 0.104], [0.48, 0.532], [0.89, 0.932], [1.82, 1.84]],
+  "_mapaBraco": "o |x| do braço (acima de `bracoAcima` m) → o do manequim: ombro, cotovelo, pulso e a ponta dos dedos",
+  "bracoAcima": 1.25,
+  "mapaBraco": [[0, 0], [0.12, 0.12], [0.18, 0.192], [0.42, 0.466], [0.645, 0.739], [0.88, 0.95]],
+  "_cabeca": "a coluna + o crânio são um pedaço só: acima desta altura (m, no manequim) é a cabeça",
+  "cabeca": 1.585,
+  "_queixo": "a mandíbula desce mais que o crânio: também é cabeça o que está acima de `acima` e na frente (z > `frente`) do pescoço",
+  "queixo": { "acima": 1.5, "frente": 0.01 },
+  "_bacia": "a bacia + as pernas são um pedaço só: é bacia o que está acima de `acima`, ou no meio (|x| < `meio`) acima de `meioAcima`",
+  "bacia": { "acima": 0.97, "meio": 0.055, "meioAcima": 0.86 },
+  "_pecas": "pedaço INTEIRO cujo meio esteja a menos de 10 cm de `perto` vai para `osso` (os outros inteiros vão para o osso da maioria)",
+  "pecas": [
+    { "nome": "costelas", "perto": [0, 1.31, 0.0], "osso": "spine_03" }
+  ],
+  "_olhos": "o meio da órbita esquerda (+x) no manequim; a direita é o espelho",
+  "olhos": [0.046, 1.712, 0.078]
+}

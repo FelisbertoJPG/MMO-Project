@@ -284,6 +284,43 @@ export async function carregarModelagem() {
  * Só a JUNTA muda: a malha e os pesos ficam (corpo-arquivo.js `esqueletoCorrigido`; no corpo de arquivo, `carregarCorpos`
  * troca as juntas dele). Sem o arquivo, ou o que vier torto: nada corrigido.
  */
+/**
+ * O ESQUELETO DOS INIMIGOS (06/12/2026, T-037; `assets/inimigos/esqueleto.json`, gravado pelo
+ * ferramentas/esqueleto-inimigo/montar.mjs — não edite o arquivo): a malha low poly da Meshy, um pedaço por
+ * osso do manequim, já no lugar da pose T, e o meio da órbita esquerda (`olhos`). Aqui vira, por osso, uma
+ * geometria de facetas (uma normal por triângulo) com a UV da sujeira do material `bone`, dividida por todos
+ * os esqueletos (o `fundirTraje` copia). Sem o arquivo, ou torto: null — os ossos do traje (gear.js).
+ */
+export async function carregarEsqueletoInimigo() {
+  try {
+    const r = await fetch('assets/inimigos/esqueleto.json');
+    if (!r.ok) return null;
+    const j = await r.json();
+    const de64 = (s, T) => new T(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer);
+    const ossos = new Map();
+    for (const [osso, o] of Object.entries(j?.ossos ?? {})) {
+      if (!/^\w{1,40}$/.test(osso) || typeof o?.pos !== 'string' || typeof o?.idx !== 'string') continue;
+      const pos = de64(o.pos, Float32Array), idx = de64(o.idx, Uint16Array);
+      if (!idx.length || idx.length % 3 || pos.length % 3 || !pos.every(Number.isFinite) || idx.some((i) => i * 3 >= pos.length)) continue;
+      let g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setIndex(new THREE.BufferAttribute(idx, 1));
+      g = g.toNonIndexed();
+      g.computeVertexNormals();
+      const p = g.attributes.position, uv = new Float32Array(p.count * 2);
+      for (let i = 0; i < p.count; i++) { uv[i * 2] = (p.getX(i) + p.getZ(i)) * 3; uv[i * 2 + 1] = p.getY(i) * 3; }
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      ossos.set(osso, g);
+    }
+    const olhos = j?.olhos;
+    if (!ossos.size || !Array.isArray(olhos) || olhos.length !== 3 || !olhos.every(Number.isFinite)) return null;
+    return { ossos, olhos };
+  } catch (e) {
+    console.warn('[esqueleto dos inimigos] não carregou:', e.message);
+    return null;
+  }
+}
+
 export async function carregarEsqueletos() {
   try {
     const r = await fetch('assets/esqueletos.json', { cache: 'no-store' });
@@ -648,6 +685,7 @@ export const Assets = {
   esculpidos: {},    // nome → a cena dos personagens feitos de fotos (esculpido.js)
   chefes: {},        // nome → a cena de um CHEFE DE ARQUIVO (CHEFES_DE_ARQUIVO; hidra.js)
   corpos: {},        // nome → um CORPO DE ARQUIVO (corpo-arquivo.js): a malha, os pesos e os ossos de um modelo pronto
+  esqueletoInimigo: null,   // a malha low poly dos esqueletos inimigos (carregarEsqueletoInimigo; gear.js), ou null = os ossos do traje
   esqueletos: {},    // as JUNTAS corrigidas à mão (assets/esqueletos.json, a aba Esqueleto do editor): corpo → osso → [x, y, z] cm
 
   async load(onProgress = () => {}) {
@@ -704,6 +742,7 @@ export const Assets = {
     this.armaduras = await carregarArmaduras();
     ({ racas: this.racas, humano: this.humano } = await lerRacas());
     this.esqueletos = await carregarEsqueletos();
+    this.esqueletoInimigo = await carregarEsqueletoInimigo();
     this.corpos = await carregarCorpos(CORPOS_DE_ARQUIVO, this.esqueletos);
     this.modelagem = await carregarModelagem();
     this.pinturas = await carregarPinturas(this.modelagem);

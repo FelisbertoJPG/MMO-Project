@@ -1,5 +1,5 @@
 {
-  "proximo": 37,
+  "proximo": 38,
   "tarefas": [
     {
       "id": "T-001",
@@ -572,6 +572,23 @@
         "o esquerdo = +x, a esquerda do boneco (a convenção do espelharArmadura, T-020); as duas prévias na prancha",
         "o dono escolheu pela foto: o esquerdo DELA (+x). Gravado: 748 triângulos, 6 pedaços simétricos",
         "espelharArmadura (pele.mjs): só se corta na costura o pedaço que cruza o meio de verdade (x < −2 a x > 2); cordões, laços e as peças da gola de trás vão inteiros pelo meio deles (do lado que fica: ficam e ganham cópia; do outro: saem; no meio: ficam sem cópia). Antes, o cordão da cintura (88 tri, x −2,2..0,5) virava um toco achatado em x = 0"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-06"
+    },
+    {
+      "id": "T-037",
+      "titulo": "Esqueleto low poly da Meshy no lugar dos esqueletos feitos em código",
+      "pedido": "aproveita a conexão com o meshy e cria um esqueleto lowpoly pra usarmos no lugar dos esqueletos q tem hj em jogo. Minha ideia é inicialemnte o esqueleto n ter equipamentos nem nada do genero, ai dps equipamos nele conforme o esqueleto ser \"mais forte\"",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-06",
+      "notas": [
+        "o dono: gerar 1 (meshy-t2.5, pose T, sem textura); manter por cima o elmo/capuz/túnica/trapos de hoje; fazer na sessão lendo a base",
+        "Meshy: meshy-t2.5, pose T, 3000 → 2.985 triângulos, 13 pedaços soltos (5 créditos). O \"refazer de graça\" do site não existe pelo MCP",
+        "ferramentas/esqueleto-inimigo/montar.mjs: estica para as juntas do manequim (o braço da Meshy ~10% mais curto) e reparte pelos ossos (rígido) → assets/inimigos/esqueleto.json; gear.js troca os blocos bone/socket/olho dos traje-sk*.json por ela (o arquivo do traje não muda); sem o arquivo, os ossos de antes",
+        "conferido no jogo (Chrome sem janela, save protegido): os 4 tipos antes × depois, andando, golpe, a cabeça e o desmontar (12 pedaços). npm test não rodado (não cobre gear/assets)"
       ],
       "atalho": false,
       "fechada": "2026-12-06"

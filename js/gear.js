@@ -194,10 +194,34 @@ export function makeShield(kind) {
 // (ou arquivo que não carregou) é montado como sempre foi.
 export const nomeDoTraje = (kind) => `traje-${kind.toLowerCase()}`;
 
+// O ESQUELETO DE ARQUIVO (06/12/2026, T-037; o dono: "cria um esqueleto lowpoly pra usarmos no lugar dos
+// esqueletos q tem hj em jogo"): a malha low poly da Meshy (`Assets.esqueletoInimigo`, assets/inimigos/
+// esqueleto.json, do ferramentas/esqueleto-inimigo/montar.mjs) toma o lugar dos OSSOS destes trajes — os
+// blocos de material `bone`, `socket` e `olho` do arquivo (ou o `buildSkeleton` do código). O resto do
+// traje (o elmo, o capuz, a túnica, os trapos) continua por cima. Sem o arquivo: os ossos de antes.
+const ESQUELETOS = new Set(['skMinion', 'skWarrior', 'skRogue', 'skMage']);
+const OSSOS_DO_TRAJE = new Set(['bone', 'socket', 'olho']);
+const semOssos = (traje) => ({ ...traje, pecas: traje.pecas.map((p) => ({ ...p, primitivas: p.primitivas.filter((q) => !OSSOS_DO_TRAJE.has(q.mat)) })) });
+
 export function buildOutfit(skel, kind) {
   const traje = Assets.modelos[nomeDoTraje(kind)];
-  if (traje) return vestirDoArquivo(skel, traje);
-  buildOutfitDoCodigo(skel, kind);
+  const malha = ESQUELETOS.has(kind) ? Assets.esqueletoInimigo : null;
+  if (traje) return vestirDoArquivo(skel, malha ? semOssos(traje) : traje, malha);
+  buildOutfitDoCodigo(skel, kind, malha);
+}
+
+// Prende cada pedaço da malha no osso dele (no lugar da pose T, como os blocos) e põe as órbitas
+// escuras e os olhos acesos onde o arquivo diz (`olhos`: a órbita esquerda; a direita é o espelho).
+function vestirEsqueleto(skel, malha, socket, olho) {
+  for (const [osso, geo] of malha.ossos) if (skel.getObjectByName(osso)) attach(skel, osso, mesh(geo, Gear.mats.bone));
+  const [x, y, z] = malha.olhos;
+  for (const n of [-1, 1]) {
+    attach(skel, 'Head', mesh(new THREE.SphereGeometry(0.024, 8, 6), socket, n * x, y, z - 0.014));
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 4), olho);
+    e.position.set(n * x, y, z + 0.008);
+    attach(skel, 'Head', e);
+  }
+  skel.userData.eyeMat = olho;
 }
 
 /**
@@ -231,7 +255,7 @@ export function materiaisDoJogo() {
   return { materialDe, olho };
 }
 
-function vestirDoArquivo(skel, traje) {
+function vestirDoArquivo(skel, traje, esqueleto = null) {
   const { materialDe, olho } = materiaisDoJogo();
   const { raiz, pecas, ancoras } = montarModelo(traje, { materialDe });
   raiz.updateMatrixWorld(true);
@@ -241,12 +265,13 @@ function vestirDoArquivo(skel, traje) {
     else if (!p.pai) skel.attach(pecas.get(p.id));   // sem osso nem pai: solta no boneco (a filha vai com o pai)
     if (p.osso && !osso) console.warn(`[traje] ${traje.nome}: o osso "${p.osso}" não existe no manequim`);
   }
+  if (esqueleto) vestirEsqueleto(skel, esqueleto, materialDe('socket'), olho);
   skel.userData.eyeMat = olho;
   skel.userData.eyeAnchor = ancoras.get('olhos')
     ?? attach(skel, 'Head', new THREE.Object3D().translateY(1.715).translateZ(0.15));
 }
 
-function buildOutfitDoCodigo(skel, kind) {
+function buildOutfitDoCodigo(skel, kind, esqueleto = null) {
   const M = Gear.mats;
   const P = (n) => boneWorld(skel, n);
   const add = (bone, m) => attach(skel, bone, m);
@@ -326,8 +351,9 @@ function buildOutfitDoCodigo(skel, kind) {
       break;
     }
     default: {
-      // Esqueletos: ossos reais sobre o rig
-      buildSkeleton(skel);
+      // Esqueletos: ossos reais sobre o rig (a malha de arquivo, ou os do código)
+      if (esqueleto) vestirEsqueleto(skel, esqueleto, M.socket, new THREE.MeshBasicMaterial({ color: 0xffa040 }));
+      else buildSkeleton(skel);
       if (kind === 'skWarrior') {
         const helm = new THREE.Group();
         helm.add(mesh(new THREE.SphereGeometry(0.13, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.rusty, 0, 1.73, 0.01));
