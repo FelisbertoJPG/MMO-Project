@@ -11,6 +11,8 @@
 //   lado e o outro é a cópia dele — pele.mjs `espelharArmadura`; `--atras <lugares.json> [--atras-cm 4]`: esses triângulos da pele (o lugar no
 //   arquivo do corpo) vão PARA TRÁS no desenho com ela vestida — a ponta que atravessa a peça some (guerreiro.js, a camada negativa);
 //   `--justar gola,ombros [--folga 0.8]`: essas regiões vão até a folga da pele, o resto fica — pele.mjs `justarRegioes`;
+//   `--peito-liso [x,y0,y1]`: saem os pedaços pequenos inteiros na frente do peito (cadarços, nó) e a fenda da casca fecha — pele.mjs `peitoLiso`;
+//   `--simplificar [fração] [--erro 0.3]`: menos triângulos nos pedaços grandes — pele.mjs `simplificarArmadura`;
 //   `--previa <saida.json>`: grava só ali)
 // (28/11/2026, o dono: "a malha do peito por cima da malha da armadura (aquele problema das layers)": toda armadura gravada aqui é da
 // CAMADA 1 — desenhada na frente da pele onde as duas se encostam — e esconde a pele que fica debaixo dela ou na frente dela com ela logo
@@ -18,7 +20,7 @@
 // A última linha da saída é um JSON { ok, id, arquivo, triangulos, substituidas } (a rota do editor a lê).
 import fs from 'node:fs';
 import path from 'node:path';
-import { RAIZ, LUGARES, idDoNome, ID_VALIDO, gravarArmadura, lerCorpo, escondeDaArmadura, rigidaNoTronco, rigidaNasMarcas, semBraco, espelharArmadura, justarRegioes } from './pele.mjs';
+import { RAIZ, LUGARES, idDoNome, ID_VALIDO, gravarArmadura, lerCorpo, escondeDaArmadura, rigidaNoTronco, rigidaNasMarcas, semBraco, espelharArmadura, justarRegioes, peitoLiso, simplificarArmadura } from './pele.mjs';
 
 const falhar = (m) => { console.error(`[armadura] ${m}`); console.log(JSON.stringify({ ok: false, erro: m })); process.exit(1); };
 const args = process.argv.slice(2), opcao = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
@@ -95,6 +97,19 @@ if (opcao('--espelhar')) {
   const r = justarRegioes(corpo, peca, { regioes, folga });
   peca = { ...peca, pos: r.pos };
   console.log(`[armadura] justar ${regioes.join(' e ')} a ${folga} cm da pele — a face de fora (90% dos pontos): antes ${JSON.stringify(r.mediu.antes)} cm, depois ${JSON.stringify(r.mediu.depois)} cm`);
+} else if (args.includes('--peito-liso') || args.includes('--simplificar')) {
+  // (PEITO LISO e SIMPLIFICAR — 06/12/2026, T-035, o dono: "reduzir a quantidade. No centro do peito tem muitas malhas se sobrepondo")
+  const nums = (s) => (s && !s.startsWith('--') ? s.split(',').map(Number) : []);
+  if (args.includes('--peito-liso')) {
+    const [x = 4.5, y0 = 118, y1 = 158] = nums(opcao('--peito-liso')), r = peitoLiso(peca, cor, { x, y0, y1 });
+    peca = { ...peca, pos: r.pos, idx: r.idx, ossoDe: r.ossoDe, peso: r.peso }; cor = r.cor;
+    console.log(`[armadura] peito liso: ${r.pedacos} pedaços soltos da frente saíram (${r.tirados} triângulos); a fenda fechou com ${r.costura} triângulos`);
+  }
+  if (args.includes('--simplificar')) {
+    const [fracao = 0.6] = nums(opcao('--simplificar')), r = simplificarArmadura(peca, cor, { fracao, erro: Number(opcao('--erro') ?? 0.3) || 0.3 });
+    peca = { ...peca, pos: r.pos, idx: r.idx, ossoDe: r.ossoDe, peso: r.peso }; cor = r.cor;
+    console.log(`[armadura] simplificar: os pedaços grandes de ${r.antes} para ${r.depois} triângulos (o maior desvio ${r.erroMax.toFixed(2)} cm)`);
+  }
 } else if (opcao('--atras')) {
   // (PARA TRÁS: a peça não muda — só a lista da pele que vai para trás no desenho, abaixo)
 } else if (graus >= 30 && !refazendo && Number.isFinite(e.bracos) && e.bracos >= 30) { const r = rigidaNoTronco(corpo, peca, graus); peca = { ...peca, pos: r.pos, ossoDe: r.ossoDe, peso: r.peso }; }

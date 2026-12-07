@@ -1,5 +1,5 @@
 {
-  "proximo": 35,
+  "proximo": 36,
   "tarefas": [
     {
       "id": "T-001",
@@ -538,6 +538,22 @@
         "antes: gola 90% a 4,9 cm da pele (máx 6,2); ombros 90% a 3,4 (máx 5,7). Plano: a casca da gola e dos ombros até ~0,8 cm da pele, sumindo para o resto, a espessura do couro mantida, nenhum triângulo sai",
         "pele.mjs justarRegioes + gravar.mjs --justar gola,ombros [--folga 0.8]: a face de fora vai até a folga só na máscara (gola: acima do pé do pescoço, perto do meio; ombros: da junta para fora, na altura dela), sumindo em volta; a de dentro e as tampas com o ponto de fora mais perto, os laços com a peça; trava: nenhum ponto da face de fora fica a menos de metade da folga (o alisado afundava o sovaco). Nenhum triângulo sai, pesos ficam",
         "corpete gravado: face de fora a 90% — gola 4,8→1,7 cm, ombros 3,1→2,1; pontos dentro da pele: gola 47→5, ombros 41→18. Prancha antes×depois (pose T) conferida. O de antes ficou no scratchpad. NÃO publicado (T-030). Salvar de novo pelo editor desfaz o justar: rodar o --justar outra vez"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-06"
+    },
+    {
+      "id": "T-035",
+      "titulo": "Corpete da Feminino: simplificar a malha (o centro do peito sobreposto)",
+      "pedido": "consegue aplicar uma simplificação de malha na armadura q ela ja ta vestindo? reduzir a quantidade. No centro do peito tem muitas malhas se sobrepondo e fica meio bugado visualmente, sendo q pode ser algo mais liso",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-06",
+      "notas": [
+        "o centro do peito: por cima da fenda da casca (0,9 cm de largura, y 119–157) havia 4 pedaços soltos — os 2 cadarços (90+92), o cordão do meio (22) e o nó de pontas da gola (21) — até 4 camadas uma em cima da outra",
+        "pele.mjs peitoLiso (saem os pedaços pequenos inteiros na frente do peito; a fenda vai para x=0, z na média, costura de 25 triângulos) e simplificarArmadura (colapso de arestas pelo erro quadrático, só nos pedaços grandes, borda fixa, sem virar triângulo nem juntar pesos diferentes); gravar.mjs --peito-liso [x,y0,y1] --simplificar [fração] --erro <cm>",
+        "gravado com --peito-liso --simplificar 0.5 --erro 0.8: 1331 → 735 triângulos (as cascas 925 → 529); os triângulos de fora dentro da pele 160 → 104. Ficaram as pontas do laço penduradas na cintura e as 2 peças da gola de trás. Prancha antes×depois conferida. O de antes no scratchpad. NÃO publicado (T-030)"
       ],
       "atalho": false,
       "fechada": "2026-12-06"

@@ -526,3 +526,113 @@ export function justarRegioes(corpo, { pos, idx }, { regioes = ['gola', 'ombros'
   }
   return { pos: X, mediu: { antes, depois: medir() } };
 }
+
+// (os pedaços de uma malha — ligados pelos triângulos, os pontos soldados: { raiz(v), tam (raiz → triângulos), maior })
+function pedacosDe(P, I) {
+  const { id } = soldar(P, I), n = P.length / 3, pai = Int32Array.from({ length: n }, (_, i) => i);
+  const raiz = (x) => { x = id[x]; while (pai[x] !== x) x = pai[x] = pai[pai[x]]; return x; };
+  for (let t = 0; t < I.length; t += 3) { const a = raiz(I[t]); pai[raiz(I[t + 1])] = a; pai[raiz(I[t + 2])] = a; }
+  const tam = new Map(); for (let t = 0; t < I.length; t += 3) { const r = raiz(I[t]); tam.set(r, (tam.get(r) ?? 0) + 1); }
+  return { raiz, tam, maior: Math.max(...tam.values()) };
+}
+
+// (só os pontos usados ficam, na ordem; os triângulos renumerados — a cor vai com o triângulo)
+function compactar({ pos, idx, ossoDe, peso }, cor) {
+  const novo = new Int32Array(pos.length / 3).fill(-1); let n = 0;
+  for (const v of idx) if (novo[v] < 0) novo[v] = n++;
+  const P = new Float32Array(n * 3), O = new Uint8Array(n * 4), W = new Uint8Array(n * 4);
+  for (let v = 0; v < novo.length; v++) if (novo[v] >= 0) { const u = novo[v]; P.set(pos.subarray(v * 3, v * 3 + 3), u * 3); O.set(ossoDe.subarray(v * 4, v * 4 + 4), u * 4); W.set(peso.subarray(v * 4, v * 4 + 4), u * 4); }
+  return { pos: P, idx: Uint32Array.from(idx, (v) => novo[v]), ossoDe: O, peso: W, cor: Uint8Array.from(cor) };
+}
+
+/**
+ * O PEITO LISO (06/12/2026, T-035; o dono: "No centro do peito tem muitas malhas se sobrepondo e fica meio bugado visualmente, sendo q
+ * pode ser algo mais liso"). O corpete da Meshy tem, por cima da abertura da frente da casca, os cadarços, o cordão do meio e o nó da gola:
+ * pedaços SOLTOS, colados na casca e uns nos outros. (1) saem os pedaços pequenos (menos de 15% do maior) que ficam INTEIROS na caixa da
+ * frente (|x| até `x`, y entre `y0` e `y1`, z > 0) — o que pende abaixo dela (as pontas do laço) fica; (2) a FENDA da casca fecha: as beiras
+ * dela (arestas de borda quase em pé, com |x| até 1,5 dentro da caixa) vão para x = 0, o z na média das duas naquela altura, e uma costura
+ * de triângulos as junta (virados para a frente, a cor da casca). Devolve a peça nova e { tirados, costura }.
+ */
+export function peitoLiso({ pos, idx, ossoDe, peso }, cor, { x = 4.5, y0 = 118, y1 = 158 } = {}) {
+  const P = Float32Array.from(pos), ped = pedacosDe(P, idx), nt = idx.length / 3, dentro = (v) => Math.abs(P[v * 3]) <= x && P[v * 3 + 1] >= y0 && P[v * 3 + 1] <= y1 && P[v * 3 + 2] > 0;
+  const fora = new Set(); for (let t = 0; t < nt; t++) for (let q = 0; q < 3; q++) if (!dentro(idx[t * 3 + q])) fora.add(ped.raiz(idx[t * 3]));
+  const sai = new Set([...ped.tam].filter(([r, n]) => n < 0.15 * ped.maior && !fora.has(r)).map(([r]) => r));
+  const ficam = []; for (let t = 0; t < nt; t++) if (!sai.has(ped.raiz(idx[t * 3]))) ficam.push(t);
+  let I = ficam.flatMap((t) => [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]]), C = ficam.flatMap((t) => [cor[t * 3], cor[t * 3 + 1], cor[t * 3 + 2]]);
+  // a fenda: as arestas de borda (de um triângulo só) quase em pé, perto do meio, nos pedaços grandes
+  const ar = new Map(); for (let t = 0; t < I.length / 3; t++) for (let q = 0; q < 3; q++) { const u = I[t * 3 + q], v = I[t * 3 + (q + 1) % 3], k = u < v ? `${u},${v}` : `${v},${u}`; ar.set(k, ar.has(k) ? -1 : t); }
+  const beiras = [...ar].filter(([k, t]) => t >= 0).map(([k, t]) => [...k.split(',').map(Number), t]).filter(([u, v]) => [u, v].every((w) => Math.abs(P[w * 3]) <= 1.5 && dentro(w)) && Math.abs(P[u * 3 + 1] - P[v * 3 + 1]) > Math.abs(P[u * 3] - P[v * 3]));
+  let costura = 0;
+  if (beiras.length) {
+    // as duas beiras: os caminhos ligados das arestas, cada um pelo x médio
+    const viz = new Map(); for (const [u, v] of beiras) { (viz.get(u) ?? viz.set(u, []).get(u)).push(v); (viz.get(v) ?? viz.set(v, []).get(v)).push(u); }
+    const visto = new Set(), lados = [];
+    for (const s of viz.keys()) { if (visto.has(s)) continue; const l = [], pilha = [s]; visto.add(s); while (pilha.length) { const v = pilha.pop(); l.push(v); for (const w of viz.get(v)) if (!visto.has(w)) { visto.add(w); pilha.push(w); } } lados.push(l); }
+    if (lados.length === 2) {
+      const [E, D] = lados.map((l) => l.sort((a, b) => P[a * 3 + 1] - P[b * 3 + 1])).sort((a, b) => media(a.map((v) => P[v * 3])) - media(b.map((v) => P[v * 3])));
+      const zEm = (l, y) => { if (y <= P[l[0] * 3 + 1]) return P[l[0] * 3 + 2]; for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], ya = P[a * 3 + 1], yb = P[b * 3 + 1]; if (y <= yb) { const f = yb > ya ? (y - ya) / (yb - ya) : 0; return P[a * 3 + 2] + f * (P[b * 3 + 2] - P[a * 3 + 2]); } } return P[l.at(-1) * 3 + 2]; };
+      const novoZ = new Map([...E.map((v) => [v, (P[v * 3 + 2] + zEm(D, P[v * 3 + 1])) / 2]), ...D.map((v) => [v, (P[v * 3 + 2] + zEm(E, P[v * 3 + 1])) / 2])]);
+      for (const [v, z] of novoZ) { P[v * 3] = 0; P[v * 3 + 2] = z; }
+      const t0 = beiras[0][2], cc = [C[t0 * 3], C[t0 * 3 + 1], C[t0 * 3 + 2]];
+      let i = 0, j = 0;
+      const tri = (a, b, c) => { const n = cross(sub(pt(P, b), pt(P, a)), sub(pt(P, c), pt(P, a))); if (Math.hypot(...n) < 1e-6) return; if (n[2] < 0) I.push(a, c, b); else I.push(a, b, c); C.push(...cc); costura++; };
+      while (i < E.length - 1 || j < D.length - 1) {
+        if (j >= D.length - 1 || (i < E.length - 1 && P[E[i + 1] * 3 + 1] <= P[D[j + 1] * 3 + 1])) { tri(E[i], D[j], E[i + 1]); i++; } else { tri(E[i], D[j], D[j + 1]); j++; }
+      }
+    }
+  }
+  const r = compactar({ pos: P, idx: I, ossoDe, peso }, C);
+  return { ...r, tirados: nt - ficam.length, pedacos: sai.size, costura };
+}
+
+/**
+ * SIMPLIFICAR UMA ARMADURA (06/12/2026, T-035; o dono: "aplicar uma simplificação de malha na armadura q ela ja ta vestindo? reduzir a
+ * quantidade"): colapso de arestas pelo erro quadrático (cada ponto some num VIZINHO — nenhum ponto novo, os pesos e a pose ficam os de
+ * quem fica; o triângulo leva a cor dele). Só nos pedaços grandes (os pequenos — laços, cordões — são tubos finos: viravam fita); a borda
+ * não anda; não vira triângulo, não junta pontos de pesos muito diferentes (a curva do ombro); para em `fracao` dos triângulos desses
+ * pedaços ou quando o erro passa de `erro` cm. Devolve a peça nova e { antes, depois, erroMax }.
+ */
+export function simplificarArmadura({ pos, idx, ossoDe, peso }, cor, { fracao = 0.6, erro = 0.3 } = {}) {
+  const P = Float32Array.from(pos), n = P.length / 3, I = Int32Array.from(idx), nt = I.length / 3, ped = pedacosDe(P, idx);
+  const grande = (v) => ped.tam.get(ped.raiz(v)) >= 0.15 * ped.maior;
+  const vivo = new Uint8Array(nt).fill(1), daVez = Array.from({ length: n }, () => new Set());
+  for (let t = 0; t < nt; t++) for (let q = 0; q < 3; q++) daVez[I[t * 3 + q]].add(t);
+  const normal = (t, troca = -1, por = -1) => { const p = [0, 1, 2].map((q) => { const v = I[t * 3 + q]; return pt(P, v === troca ? por : v); }); return cross(sub(p[1], p[0]), sub(p[2], p[0])); };
+  // as quádricas (os planos dos triângulos de cada ponto; o erro em cm²)
+  const Q = new Float64Array(n * 10);
+  for (let t = 0; t < nt; t++) { const nn = norm(normal(t)), d = -dot(nn, pt(P, I[t * 3])), [a, b, c] = nn, k = [a * a, a * b, a * c, a * d, b * b, b * c, b * d, c * c, c * d, d * d]; for (let q = 0; q < 3; q++) for (let e = 0; e < 10; e++) Q[I[t * 3 + q] * 10 + e] += k[e]; }
+  const custo = (u, v) => { const q = (e) => Q[u * 10 + e] + Q[v * 10 + e], [x, y, z] = pt(P, v); return q(0) * x * x + 2 * q(1) * x * y + 2 * q(2) * x * z + 2 * q(3) * x + q(4) * y * y + 2 * q(5) * y * z + 2 * q(6) * y + q(7) * z * z + 2 * q(8) * z + q(9); };
+  const pesoDe = (v) => { const m = new Map(); for (let j = 0; j < 4; j++) m.set(ossoDe[v * 4 + j], (m.get(ossoDe[v * 4 + j]) ?? 0) + peso[v * 4 + j] / 255); return m; };
+  const difPeso = (u, v) => { const a = pesoDe(u), b = pesoDe(v); let s = 0; for (const k of new Set([...a.keys(), ...b.keys()])) s += Math.abs((a.get(k) ?? 0) - (b.get(k) ?? 0)); return s; };
+  const vizinhos = (v) => { const s = new Set(); for (const t of daVez[v]) for (let q = 0; q < 3; q++) if (I[t * 3 + q] !== v) s.add(I[t * 3 + q]); return s; };
+  const naBorda = (v) => { const c = new Map(); for (const t of daVez[v]) for (let q = 0; q < 3; q++) { const w = I[t * 3 + q]; if (w !== v) c.set(w, (c.get(w) ?? 0) + 1); } return [...c.values()].some((k) => k === 1); };
+  const pode = (u, v) => {
+    // (o elo: só dois vizinhos em comum — os dois triângulos da aresta; mais que isso dobra a malha)
+    const vu = vizinhos(u), vv = vizinhos(v); let comuns = 0; for (const w of vu) if (vv.has(w)) comuns++;
+    if (comuns !== 2) return false;
+    for (const t of daVez[u]) { if (daVez[v].has(t)) continue; const a = normal(t), b = normal(t, u, v); if (Math.hypot(...b) < 1e-4 || dot(norm(a), norm(b)) < 0.5) return false; }
+    return true;
+  };
+  const conta = () => { let k = 0; for (let t = 0; t < nt; t++) if (vivo[t] && grande(I[t * 3])) k++; return k; };
+  const antes = conta(), alvo = Math.floor(antes * fracao), limite = erro * erro * 4;
+  let agora = antes, erroMax = 0;
+  const travado = new Uint8Array(n); for (let v = 0; v < n; v++) travado[v] = !grande(v) || naBorda(v) ? 1 : 0;
+  while (agora > alvo) {
+    const cands = [];
+    for (let u = 0; u < n; u++) { if (travado[u] || !daVez[u].size) continue; for (const v of vizinhos(u)) { const dp = difPeso(u, v); if (dp > 0.35) continue; const c = custo(u, v) + dp * 0.05; if (c <= limite) cands.push([c, u, v]); } }
+    if (!cands.length) break;
+    cands.sort((a, b) => a[0] - b[0]);
+    let feito = false;
+    for (const [c, u, v] of cands.slice(0, 200)) {
+      if (!pode(u, v)) continue;
+      for (const t of [...daVez[u]]) { if (daVez[v].has(t)) { vivo[t] = 0; for (let q = 0; q < 3; q++) daVez[I[t * 3 + q]].delete(t); agora--; } else { for (let q = 0; q < 3; q++) if (I[t * 3 + q] === u) I[t * 3 + q] = v; daVez[v].add(t); } }
+      daVez[u].clear();
+      for (let e = 0; e < 10; e++) Q[v * 10 + e] += Q[u * 10 + e];
+      erroMax = Math.max(erroMax, Math.sqrt(Math.max(0, c) / 4)); feito = true; break;
+    }
+    if (!feito) break;
+  }
+  const fica = []; for (let t = 0; t < nt; t++) if (vivo[t]) fica.push(t);
+  const r = compactar({ pos: P, idx: fica.flatMap((t) => [I[t * 3], I[t * 3 + 1], I[t * 3 + 2]]), ossoDe, peso }, fica.flatMap((t) => [cor[t * 3], cor[t * 3 + 1], cor[t * 3 + 2]]));
+  return { ...r, antes, depois: agora, erroMax };
+}
