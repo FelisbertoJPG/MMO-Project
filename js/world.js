@@ -13,6 +13,7 @@ import { vestirVeu } from './veu.js';
 import { aplicarSombrasDoChao } from './capsulas.js';
 import { NUVEM, sombraDeNuvem } from './ceu.js';
 import { montarExpositores } from './expositor.js';
+import { climaDoJardim, zeniteDoJardim } from './jardim.js';
 // O MAPA LÓGICO (a grade, o chão, as colisões, o caminho) mora em mapa-logico.js: o World é um
 // MapaLogico que também desenha. As medidas e as listas do mapa vêm de lá (o servidor as lê também).
 import {
@@ -295,7 +296,7 @@ export class World extends MapaLogico {
     // dos mesmos arquivos que o servidor lê. O mapa vem de `assets/mapa.json` (o editor de
     // cenas o grava); sem ele, a EMERGÊNCIA embutida acima — `Assets.load` já gritou o motivo.
     super({
-      mapa: Assets.mapa ?? MAPA_DE_EMERGENCIA, relevo: Assets.relevo, agua: Assets.agua, decor: Assets.decor, marcos: Assets.marcos,
+      mapa: Assets.mapa ?? MAPA_DE_EMERGENCIA, relevo: Assets.relevo, agua: Assets.agua, zonas: Assets.zonas, decor: Assets.decor, marcos: Assets.marcos,
       pecas: pecasDe(Object.keys(Assets.props), Assets.caixasDasPecas),
     }, { vetor: (x, y, z) => new THREE.Vector3(x, y, z) });
     this.game = game;
@@ -383,6 +384,12 @@ export class World extends MapaLogico {
     const F = cicloDoDia(horaDoMundo(), a.ceu), kc = a.kc;
     F.chao.lerp(_verdeCampos, 0.45 * kc * F.dia);
     F.hemi *= 1 + 0.12 * kc;
+    // o JARDIM APODRECIDO (js/jardim.js): a névoa e o céu amarelo-esverdeados, o sol pálido — pelo quanto
+    // o jogador está dentro da zona (`pesoDaZona`, que já some na borda), devagar como os campos
+    const alvoJ = this.pesoDaZona('jardim', this.game.player.pos.x, this.game.player.pos.z);
+    a.kj = alvoJ > (a.kj ?? 0) ? Math.min(alvoJ, (a.kj ?? 0) + dt * 0.4) : Math.max(alvoJ, (a.kj ?? 0) - dt * 0.4);
+    const kj = a.kj * a.k;
+    if (kj > 0) climaDoJardim(F, kj);
     const mix = (x, y) => x + (y - x) * a.k;
     const s = this.scene;
     s.background.copy(a.dentro.fundo).lerp(F.fundo, a.k);
@@ -404,6 +411,8 @@ export class World extends MapaLogico {
     // o CÉU desenhado (sol, lua, nuvens) e o reflexo dele (ceu.js); a luz vem de onde o
     // sol (ou a lua) está desenhado
     this.game.ceu?.update(dt, F, horaDoMundo(), a.k, a.dentro.fundo);
+    if (kj > 0) zeniteDoJardim(this.game.ceu?.uniforms, F, kj);
+    this.game.nevoaDoJardim?.atualizar(s.fog.color, this.game.camera);
     const dir = this.game.ceu?.luzDir ?? F.dir;
     // A NUVEM TAPANDO O SOL OU A LUA (opção "Sombra das nuvens", graficos.js): a nuvem que passa entre o
     // jogador e o astro baixa a luz direcional de TUDO; o chão desenha a sombra dela no lugar certo e

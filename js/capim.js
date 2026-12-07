@@ -20,7 +20,7 @@
  */
 import * as THREE from 'three';
 import { CELL } from './world.js';
-import { corDoChao, caminhoEm } from './campo.js';
+import { corDoChao, caminhoEm, lamaEm } from './campo.js';
 import { aplicarSombrasDoChao } from './capsulas.js';
 
 const RAIO = 6;   // células em volta do jogador (~36 m)
@@ -170,6 +170,8 @@ export class Capim {
       if (caminho > 0.25 && sorte < caminho * 1.6) continue;
       // nem na ÁGUA nem na areia da praia (a borda rareia)
       if (w.fundoDaAgua(pos.x, pos.z) > -0.44 + sorte * 0.14) continue;
+      // nem na LAMA do Jardim Apodrecido (a borda rareia)
+      if (lamaEm(w, pos.x, pos.z) > 0.3 + sorte * 0.4) continue;
       pos.y = w.alturaChao(pos) - 0.02;
       m.compose(pos, q.setFromEuler(e), s.set(larg, alt, larg));
       m.toArray(mats, i * 16);

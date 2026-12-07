@@ -1,5 +1,5 @@
 {
   "_leiame": "A versao do jogo que as paginas abertas vigiam (js/versao.js). MUDAR o campo `versao` num push faz TODOS os que estao com o jogo aberto salvarem e recarregarem em ate um minuto. `nota` aparece no aviso. Push que nao mexe aqui nao recarrega ninguem.",
-  "versao": "2026-12-06.2",
-  "nota": "Os esqueletos inimigos ganharam ossos novos, low poly, por baixo do elmo, do capuz e da túnica de sempre."
+  "versao": "2026-12-07.1",
+  "nota": "O Jardim Apodrecido, a leste das WindHills: a nova casa da Mycohydra, com uma fogueira na entrada."
 }

@@ -28,6 +28,7 @@ import { ControlesToque, ehToque } from './toque.js';
 import { Provador } from './provador.js';
 import { Capim } from './capim.js';
 import { Agua } from './agua.js';
+import { NevoaDoJardim } from './jardim.js';
 import { aquecerEsculpidos } from './esculpido.js';
 import { Telemetria, enviarDesempenho, aparelho } from './telemetria.js';
 import { tirarDoExpositor, derrubarItens } from './expositor.js';
@@ -134,6 +135,7 @@ class Game {
     gravarFotosNovas();   // (sem esperar: o IndexedDB grava enquanto o resto carrega)
     this.capim = new Capim(this);   // as graminhas que balançam com o vento (capim.js)
     this.agua = new Agua(this);     // a lagoa e as vitórias-régias (agua.js)
+    this.nevoaDoJardim = new NevoaDoJardim(this);   // a neblina baixa do Jardim Apodrecido (jardim.js)
     this.effects = new Effects(this);
     this.projectiles = new Projectiles(this);
     this.ui = new UI(this);

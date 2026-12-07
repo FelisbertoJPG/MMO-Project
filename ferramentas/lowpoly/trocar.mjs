@@ -23,6 +23,8 @@ const CELL = 6, S = 1.5, COLUNA = 55;
 const medidas = JSON.parse(fs.readFileSync(`${GLB}/medidas.json`, 'utf8'));     // [largura, ALTURA, fundo]
 const mapa = JSON.parse(fs.readFileSync('assets/mapa.json', 'utf8'));
 const linhasDoMapa = mapa.mapas.floresta;
+// o JARDIM APODRECIDO (a zona `jardim` do mapa.json, ferramentas/cenarios/jardim.mjs) tem as peças dele: aqui nada se planta
+const noJardim = (r, c) => (mapa.zonas?.floresta ?? []).some((Z) => Z.nome === 'jardim' && r >= Z.area[0][0] && r <= Z.area[1][0] && c >= Z.area[0][1] && c <= Z.area[1][1]);
 const ch = (r, c) => linhasDoMapa[r]?.[c] ?? '#';
 
 const caixas = new Map();
@@ -111,7 +113,7 @@ const ESTRADA = { linha: 16, deColuna: 14.6, ateColuna: 64 };   // campo.js
 const naEstrada = (x, z) => x <= ESTRADA.ateColuna * CELL + 3 && Math.abs(z - (ESTRADA.linha * CELL + Math.sin(x / 23) * 2.1 + Math.sin(x / 8.7 + 1.3) * 0.7)) < 3.2;
 const livre = (x, z, folga) => {
   const r0 = Math.round(z / CELL), c0 = Math.round(x / CELL);
-  if (c0 < COLUNA) return false;
+  if (c0 < COLUNA || noJardim(r0, c0)) return false;
   for (const [dx, dz] of [[0, 0], [folga, 0], [-folga, 0], [0, folga], [0, -folga]]) if (ch(Math.round((z + dz) / CELL), Math.round((x + dx) / CELL)) !== 'f') return false;
   if (naEstrada(x, z) || fogueiras.some(([fx, fz]) => Math.hypot(x - fx, z - fz) < 5.5)) return false;
   for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {

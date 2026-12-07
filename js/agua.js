@@ -28,6 +28,18 @@ import { CELL, horaDoMundo } from './world.js';
 const PASSO = 1.5;        // a grade do plano d'água (m): a mesma do chão (CELL / 4)
 const ONDAS = 72;         // quantos anéis de respingo ao mesmo tempo
 const PERTO = 50;         // só há respingo de quem está a menos disto do jogador (m)
+/**
+ * Os DOIS JEITOS de água (a entrada do mapa.json com `turva: true` é a do Jardim Apodrecido, 07/12/2026):
+ * a cor rasa e a funda, para onde vão as linhas e o brilho (`branco`), quanto da rede de linhas e da
+ * espuma da beira aparece (`rede`, `espuma`), a transparência rasa e funda (`alfa`) e a cor do leito.
+ * As duas usam o MESMO shader (só os uniformes mudam: o three.js compila um programa só).
+ */
+const JEITOS = {
+  limpa: { rasa: [0.42, 0.82, 0.76], funda: [0.07, 0.44, 0.58], branco: [1, 1, 1], rede: 1, espuma: 1, alfa: [0.4, 0.84], leito: 0x8fb7a8 },
+  // água parada, verde-lodo escuro (os números são LINEARES: 0,13 já sai cinza-médio na tela): quase não se vê o fundo, as linhas são o reflexo amarelado do céu, quase sem
+  // espuma (o riacho é estreito e raso: com a espuma da lagoa, ele saía todo cinza-claro)
+  turva: { rasa: [0.035, 0.034, 0.014], funda: [0.01, 0.012, 0.005], branco: [0.2, 0.19, 0.085], rede: 0.6, espuma: 0.15, alfa: [0.78, 0.96], leito: 0x2a2416 },
+};
 
 /** A folha: um disco de 7 lados com um corte (a fenda da vitória-régia), a cor nos vértices. */
 function geometriaDaFolha() {
@@ -78,18 +90,21 @@ export class Agua {
     // A claridade é dela: `uLuz`, que o `update` acerta pela hora (cheia de dia, ~55% de noite: a
     // lagoa continua brilhando sob a lua). O brilho vem das linhas e das CINTILAÇÕES (os pontos de luz).
     this.luz = { value: 1 };
-    const mat = this.mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+    const materialDe = (J) => {
+    const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+    const u = { uRasa: { value: new THREE.Vector3(...J.rasa) }, uFunda: { value: new THREE.Vector3(...J.funda) }, uBranco: { value: new THREE.Vector3(...J.branco) }, uRede: { value: J.rede }, uEspuma: { value: J.espuma }, uAlfa: { value: new THREE.Vector2(...J.alfa) } };
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uTempo = this.tempo;
       sh.uniforms.uLuz = this.luz;
+      Object.assign(sh.uniforms, u);
       sh.vertexShader = 'attribute float aFundo;\nvarying float vFundo;\nvarying vec2 vXZ;\n'
         + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFundo = aFundo;\n\tvXZ = position.xz;');
-      sh.fragmentShader = 'uniform float uTempo;\nuniform float uLuz;\nvarying float vFundo;\nvarying vec2 vXZ;\n'
+      sh.fragmentShader = 'uniform float uTempo;\nuniform float uLuz;\nuniform vec3 uRasa;\nuniform vec3 uFunda;\nuniform vec3 uBranco;\nuniform float uRede;\nuniform float uEspuma;\nuniform vec2 uAlfa;\nvarying float vFundo;\nvarying vec2 vXZ;\n'
         + 'vec2 sorteAgua(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }\n'
         + sh.fragmentShader.replace('#include <color_fragment>', `
         if (vFundo < -0.03) discard;
         float fundo = max(vFundo, 0.0), prof = smoothstep(0.0, 0.75, fundo);
-        vec3 corAgua = mix(vec3(0.42, 0.82, 0.76), vec3(0.07, 0.44, 0.58), prof);
+        vec3 corAgua = mix(uRasa, uFunda, prof);
         // a REDE de linhas claras: as bordas de células que se mexem devagar (Voronoi)
         vec2 pa = vXZ * 0.78 + vec2(uTempo * 0.05, uTempo * 0.035) + 0.35 * sin(vXZ.yx * 0.31 + uTempo * 0.2), ia = floor(pa), fa = fract(pa);
         float d1 = 9.0, d2 = 9.0;
@@ -99,17 +114,20 @@ export class Agua {
           float dq = length(viz + pt - fa);
           if (dq < d1) { d2 = d1; d1 = dq; } else if (dq < d2) d2 = dq;
         }
-        float rede = smoothstep(0.09, 0.0, d2 - d1) * (0.55 - 0.3 * prof);
+        float rede = smoothstep(0.09, 0.0, d2 - d1) * (0.55 - 0.3 * prof) * uRede;
         // a ESPUMA: uma faixa que vai e volta na beira
-        float beira = smoothstep(0.13, 0.0, vFundo) * (0.62 + 0.38 * sin(uTempo * 1.5 + vXZ.x * 0.8 + vXZ.y * 0.6));
+        float beira = smoothstep(0.13, 0.0, vFundo) * (0.62 + 0.38 * sin(uTempo * 1.5 + vXZ.x * 0.8 + vXZ.y * 0.6)) * uEspuma;
         // as CINTILAÇÕES: um ponto de luz no meio de algumas células, piscando cada um no seu tempo
         vec2 quem = sorteAgua(ia + 0.5);
         float cintila = smoothstep(0.1, 0.0, d1) * step(0.45, quem.x) * pow(0.5 + 0.5 * sin(uTempo * (1.6 + quem.y * 2.4) + quem.x * 40.0), 6.0);
         float brancoAgua = clamp(rede + beira + cintila * 0.9, 0.0, 1.0);
-        diffuseColor.rgb = mix(corAgua, vec3(1.0), brancoAgua) * uLuz;
-        diffuseColor.a = max(mix(0.4, 0.84, prof), brancoAgua * 0.92);`);
+        diffuseColor.rgb = mix(corAgua, uBranco, brancoAgua) * uLuz;
+        diffuseColor.a = max(mix(uAlfa.x, uAlfa.y, prof), brancoAgua * 0.92);`);
     };
-    const matLeito = new THREE.MeshLambertMaterial({ color: 0x8fb7a8 });
+    return { mat, leito: new THREE.MeshLambertMaterial({ color: J.leito }) };
+    };
+    const jeitos = { limpa: materialDe(JEITOS.limpa), turva: null };
+    this.mat = jeitos.limpa.mat;
     // os ANÉIS dos respingos: um aro chato que cresce e some (aditivo: a cor escurecendo é o sumir)
     const aro = new THREE.RingGeometry(0.925, 1, 24);
     aro.rotateX(-Math.PI / 2);
@@ -128,13 +146,15 @@ export class Agua {
     const matPlanta = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 
     for (const a of w.agua) {
+      const jeito = a.turva ? (jeitos.turva ??= materialDe(JEITOS.turva)) : jeitos.limpa, mat = jeito.mat, matLeito = jeito.leito;
       const [x0, z0, x1, z1] = a.caixa, nx = Math.ceil((x1 - x0) / PASSO), nz = Math.ceil((z1 - z0) / PASSO);
       const pos = [], fundo = [], idx = [];
       for (let k = 0; k <= nz; k++) for (let i = 0; i <= nx; i++) {
         const x = x0 + (i / nx) * (x1 - x0), z = z0 + (k / nz) * (z1 - z0);
         pos.push(x, a.nivel, z);
         // sem chão (rocha): fundo "fundo" — quem aparece embaixo é o leito
-        fundo.push(w.ch(Math.round(z / CELL), Math.round(x / CELL)) === 'f' ? a.nivel - w.relevoEm(x, z) : 0.9);
+        // (a turva, não: ela fica seca na rocha — a do jardim não tem ilhota)
+        fundo.push(w.ch(Math.round(z / CELL), Math.round(x / CELL)) === 'f' ? a.nivel - w.relevoEm(x, z) : a.turva ? -1 : 0.9);
       }
       for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
         const p = k * (nx + 1) + i, q = p + nx + 1;
@@ -157,7 +177,8 @@ export class Agua {
       let s = (Math.round(x0 * 31 + z0 * 17) >>> 0) || 7;
       const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
       const folhas = [], flores = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), t = new THREE.Vector3();
-      const maxFolhas = Math.min(70, Math.round(((x1 - x0) * (z1 - z0)) / 26));   // pelo tamanho do espelho
+      // (a água turva do jardim não tem vitória-régia)
+      const maxFolhas = a.turva ? 0 : Math.min(70, Math.round(((x1 - x0) * (z1 - z0)) / 26));   // pelo tamanho do espelho
       for (let n = 0; n < 60 && folhas.length < maxFolhas; n++) {
         const gx = x0 + rnd() * (x1 - x0), gz = z0 + rnd() * (z1 - z0);
         for (let k = 2 + Math.floor(rnd() * 5); k > 0; k--) {

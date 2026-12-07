@@ -76,8 +76,10 @@ const relevo = (x, z) => {
   return no(i, k) * (1 - tx) * (1 - tz) + no(i + 1, k) * tx * (1 - tz) + no(i, k + 1) * (1 - tx) * tz + no(i + 1, k + 1) * tx * tz;
 };
 mapa.agua = { ...(mapa.agua ?? {}), _leiame: 'Os espelhos d\'agua de cada variante (js/agua.js): o nivel (m) e a caixa [x0, z0, x1, z1] em metros. A agua aparece onde o chao da caixa esta abaixo do nivel. Gravado por ferramentas/cenarios/lagoa.mjs.' };
-mapa.agua.floresta = LAGOAS.map((L) => ({ nome: L.nome, nivel: L.nivel,
-  caixa: [L.cx - L.rx * 1.25, L.cz - L.rz * 1.3, L.cx + L.rx * 1.25, L.cz + L.rz * 1.3].map((v) => Math.round(v)) }));
+// (as águas que não são daqui — o riacho e as poças do jardim, ferramentas/cenarios/jardim.mjs — ficam)
+mapa.agua.floresta = [...LAGOAS.map((L) => ({ nome: L.nome, nivel: L.nivel,
+  caixa: [L.cx - L.rx * 1.25, L.cz - L.rz * 1.3, L.cx + L.rx * 1.25, L.cz + L.rz * 1.3].map((v) => Math.round(v)) })),
+  ...(mapa.agua.floresta ?? []).filter((a) => !LAGOAS.some((L) => L.nome === a.nome))];
 
 // ---- o decor.json, linha a linha
 const texto = fs.readFileSync(arqDecor, 'utf8'), fimDeLinha = texto.includes('\r\n') ? '\r\n' : '\n';

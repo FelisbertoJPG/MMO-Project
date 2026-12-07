@@ -16,6 +16,8 @@ const NOS_CAMPOS = 1.35;   // nas WindHills tudo é maior: as flores têm de pas
 const mapa = JSON.parse(fs.readFileSync('assets/mapa.json', 'utf8'));
 const decor = JSON.parse(fs.readFileSync('assets/decor.json', 'utf8'));
 const linhas = mapa.mapas.floresta;
+// o JARDIM APODRECIDO (a zona `jardim` do mapa.json, ferramentas/cenarios/jardim.mjs) tem as peças dele: aqui nada se planta
+const noJardim = (r, c) => (mapa.zonas?.floresta ?? []).some((Z) => Z.nome === 'jardim' && r >= Z.area[0][0] && r <= Z.area[1][0] && c >= Z.area[0][1] && c <= Z.area[1][1]);
 const ch = (r, c) => linhas[r]?.[c] ?? '#';
 
 // ---- o que já estava (sem as `gi-` de uma rodada anterior, que têm de estar no fim)
@@ -158,6 +160,7 @@ const planta = (prop, x, z, escala) => {
   // o jogo ENTERRA a peça que está no relevo (|h| > 5 cm; a planta pequena, só um décimo da
   // altura dela — `placeDecor`). Na dúvida (perto dos 5 cm), não planta.
   if (Math.abs(h) > 0.03 && Math.abs(h) < 0.08) return false;
+  if (noJardim(r, c)) return false;
   const d = { prop, cel: [r, c], off: [+((x - c * CELL) / S).toFixed(3), +((z - r * CELL) / S).toFixed(3)] };
   d.giro = +entre(0, Math.PI * 2).toFixed(3);
   d.escala = +(escala * (c >= 55 ? NOS_CAMPOS : 1)).toFixed(2);

@@ -125,7 +125,11 @@ export const FOGUEIRAS_DO_MAPA = [
   { id: 'colinas', nome: 'WindHills', x: -99, z: -99, acordar: [3.2, 0], rumo: Math.PI / 2 },
   // a das RUÍNAS DO PLATÔ (25/11/2026): ao pé da subida, do lado da trilha de pedras, a 41 m da Mycohydra —
   // fora da zona da luta dela (34 m: renascer aqui não põe ninguém na briga), acordando de frente para ela
+  // (a Mycohydra se mudou para o Jardim Apodrecido em 07/12/2026; a fogueira das ruínas ficou)
   { id: 'ruinas', nome: 'Ruínas do Platô', x: 518, z: 58, acordar: [3.2, 0], rumo: 1.84 },
+  // a do JARDIM APODRECIDO (07/12/2026): na entrada, logo depois da passagem das WindHills, a 80 m da
+  // Mycohydra (fora da luta), acordando de frente para ela (ferramentas/cenarios/jardim.mjs: `FOGUEIRA`)
+  { id: 'jardim', nome: 'Jardim Apodrecido', x: 664, z: 78, acordar: [3.2, 0], rumo: 1.73 },
 ];
 
 /** O lugar (m) de cada fogueira: o padrão, ou a tag de lugar do mapa (`marcos[id]` = [linha, coluna]). */
@@ -171,6 +175,7 @@ export function lerArquivoDoMapa(d) {
     nome, linhas, trocouAtivo: nome !== d.ativo,
     relevo: d.relevo?.[nome] ?? null,
     agua: Array.isArray(d.agua?.[nome]) ? d.agua[nome] : [],
+    zonas: Array.isArray(d.zonas?.[nome]) ? d.zonas[nome] : [],
     marcos: m && typeof m === 'object' && !Array.isArray(m) ? m : {},
   };
   if (!Array.isArray(linhas) || !linhas.length) throw new Error(`a variante "${nome}" está vazia`);
@@ -203,10 +208,10 @@ export function pecasDe(nomes, caixas) {
 
 export class MapaLogico {
   /**
-   * `mapa` = as linhas da variante ativa; `relevo`, `agua` e `marcos` = os dela (`lerArquivoDoMapa`);
+   * `mapa` = as linhas da variante ativa; `relevo`, `agua`, `zonas` e `marcos` = os dela (`lerArquivoDoMapa`);
    * `decor` = os itens do decor.json; `pecas` = `pecasDe(PROPS, caixas)`.
    */
-  constructor({ mapa, relevo = null, agua = [], decor = [], marcos = {}, pecas }, { vetor = (x, y, z) => ({ x, y, z }) } = {}) {
+  constructor({ mapa, relevo = null, agua = [], zonas = [], decor = [], marcos = {}, pecas }, { vetor = (x, y, z) => ({ x, y, z }) } = {}) {
     this.vetor = vetor;
     this.mapa = mapa;
     this.rows = mapa.length;
@@ -218,6 +223,10 @@ export class MapaLogico {
     this.montarRelevo(relevo);   // a altura do chão das colinas, antes da decoração
     // os ESPELHOS D'ÁGUA (mapa.json → `agua`; quem os desenha é o js/agua.js)
     this.agua = (agua ?? []).filter((a) => Number.isFinite(a?.nivel) && Array.isArray(a.caixa) && a.caixa.length === 4 && a.caixa.every(Number.isFinite));
+    // as ZONAS (mapa.json → `zonas`: { nome, area [[linha, coluna], [linha, coluna]], borda em células }) —
+    // só o desenho as usa (o clima, o chão e a neblina do jardim: js/jardim.js); não barram nada
+    const cel = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite);
+    this.zonas = (zonas ?? []).filter((z) => typeof z?.nome === 'string' && Array.isArray(z.area) && z.area.length === 2 && z.area.every(cel));
     this.montarColisoes(decor, marcos, pecas);
   }
 
@@ -374,6 +383,22 @@ export class MapaLogico {
   fundoDaAgua(x, z) {
     for (const a of this.agua) if (x >= a.caixa[0] && x <= a.caixa[2] && z >= a.caixa[1] && z <= a.caixa[3]) return a.nivel - this.relevoEm(x, z);
     return -Infinity;
+  }
+
+  /**
+   * Quanto (x, z) está DENTRO da zona `nome` (0–1): 1 no miolo, sumindo nas `borda` células de dentro
+   * da borda da área (sem costura no chão nem no clima); 0 fora dela ou sem a zona.
+   */
+  pesoDaZona(nome, x, z) {
+    for (const Z of this.zonas) {
+      if (Z.nome !== nome) continue;
+      const [[r0, c0], [r1, c1]] = Z.area, m = CELL / 2;
+      const dentro = Math.min(x - (c0 * CELL - m), (c1 * CELL + m) - x, z - (r0 * CELL - m), (r1 * CELL + m) - z);
+      if (dentro <= 0) return 0;
+      const t = Math.min(1, dentro / ((Z.borda ?? 2) * CELL));
+      return t * t * (3 - 2 * t);
+    }
+    return 0;
   }
 
   /** A altura do RELEVO em (x, z): 0 fora da área das colinas. */

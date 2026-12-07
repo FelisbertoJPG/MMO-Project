@@ -28,7 +28,24 @@ function ruido(x, z) {
 const _amarelo = new THREE.Color(0xa8c048), _escuro = new THREE.Color(0x2f6030), _base = new THREE.Color();
 const _vivo = new THREE.Color(0x7cb444), _terra = new THREE.Color(0xb39a6c), _terraEscura = new THREE.Color(0x8f7650);
 const _areia = new THREE.Color(0xe6d9a8), _areiaMolhada = new THREE.Color(0xbfd7b4);
+// o JARDIM APODRECIDO (07/12/2026; a zona `jardim` do mapa.json): musgo escuro e LAMA no lugar da grama e da areia
+const _musgo = new THREE.Color(0x404726), _musgoEscuro = new THREE.Color(0x272d18), _seco = new THREE.Color(0x5a5228), _lama = new THREE.Color(0x4a3a26), _lamaMolhada = new THREE.Color(0x2b2519);
+const _jardim = new THREE.Color();
 let baseGrama = null;
+
+/**
+ * Quanta LAMA há em (x, z), de 0 a 1: manchas no chão do Jardim Apodrecido e a beira da água turva
+ * dele (o capim não nasce nela: capim.js). Fora do jardim, 0.
+ */
+export function lamaEm(world, x, z) {
+  const j = world?.pesoDaZona ? world.pesoDaZona('jardim', x, z) : 0;
+  if (j <= 0) return 0;
+  const m = ruido(x / 7 + 5.3, z / 7 - 1.7) * 0.7 + ruido(x / 2.5 - 9.1, z / 2.5 + 3.3) * 0.3;
+  let l = Math.max(0, Math.min(1, (m - 0.5) / 0.14));
+  const fundo = world.fundoDaAgua(x, z);
+  if (fundo > -0.6) l = Math.max(l, Math.min(1, (fundo + 0.6) / 0.3));
+  return l * j;
+}
 /** A cor do chão em (x, z), em `alvo` (um THREE.Color). */
 export function corDoChao(world, x, z, alvo = new THREE.Color()) {
   if (!baseGrama) baseGrama = new THREE.Color(Assets.grama ?? '#4e8f4f');
@@ -50,13 +67,22 @@ export function corDoChao(world, x, z, alvo = new THREE.Color()) {
   // os CAMINHOS: terra batida (com manchas mais escuras), a borda virando grama
   const caminho = caminhoEm(world, x, z);
   if (caminho > 0.01) alvo.lerp(_base.copy(_terra).lerp(_terraEscura, ruido(x / 2.3, z / 2.3) * 0.6), Math.min(1, caminho * 1.15));
+  // o JARDIM APODRECIDO: a grama vira MUSGO escuro (em manchas)
+  const j = world?.pesoDaZona ? world.pesoDaZona('jardim', x, z) : 0;
+  // (com manchas de capim SECO, amarelo-palha)
+  if (j > 0) alvo.lerp(_jardim.copy(_musgo).lerp(_musgoEscuro, ruido(x / 13 + 2.1, z / 13 + 8.4)).lerp(_seco, Math.max(0, ruido(x / 17 - 6, z / 17 + 1.5) - 0.55) * 1.6).multiplyScalar(0.9 + fino * 0.2), 0.92 * j);
   // a ÁGUA (js/agua.js): AREIA na praia (do capim à beira, com a borda irregular) e no fundo, onde
-  // ela vai ficando esverdeada com a profundidade (é o que se vê por dentro d'água)
+  // ela vai ficando esverdeada com a profundidade (é o que se vê por dentro d'água) — no jardim, LAMA
   const fundo = world?.fundoDaAgua ? world.fundoDaAgua(x, z) : -Infinity;
   if (fundo > -0.5) {
     const t = Math.min(1, Math.max(0, (fundo + 0.42 + (fino - 0.5) * 0.12) / 0.24));
-    alvo.lerp(_base.copy(_areia).multiplyScalar(0.93 + fino * 0.12), t * t * (3 - 2 * t));
-    if (fundo > 0) alvo.lerp(_areiaMolhada, Math.min(0.6, fundo * 0.9));
+    alvo.lerp(_base.copy(_areia).lerp(_lama, j).multiplyScalar(0.93 + fino * 0.12), t * t * (3 - 2 * t));
+    if (fundo > 0) alvo.lerp(_base.copy(_areiaMolhada).lerp(_lamaMolhada, j), Math.min(0.6, fundo * 0.9));
+  }
+  // as manchas de LAMA do jardim (a mais molhada, mais escura)
+  if (j > 0) {
+    const l = lamaEm(world, x, z);
+    if (l > 0) alvo.lerp(_jardim.copy(_lama).lerp(_lamaMolhada, ruido(x / 3.1, z / 3.1) * 0.7).multiplyScalar(0.9 + fino * 0.2), Math.min(1, l * 1.2));
   }
   return alvo;
 }

@@ -1,5 +1,5 @@
 {
-  "proximo": 38,
+  "proximo": 39,
   "tarefas": [
     {
       "id": "T-001",
@@ -592,6 +592,24 @@
       ],
       "atalho": false,
       "fechada": "2026-12-06"
+    },
+    {
+      "id": "T-038",
+      "titulo": "Jardim Apodrecido: área nova a leste das WindHills, a casa da Mycohydra",
+      "pedido": "monta uma area similar a esta imagem, um jardim \"apodrecido\" onde vai ficar o mushroom hydra",
+      "area": "mapa-e-cenario",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-07",
+      "notas": [
+        "o dono: área nova a leste (a hidra e a fogueira mudam para lá); peças desenhadas em código; névoa e céu amarelo-esverdeado, riacho de água parada e chão de lama; feito na sessão lendo a base",
+        "peças em código (jardim-pecas.mjs): 3 árvores podres com frutas, 3 flores murchas (de pé, caída, de cabeça para baixo), 2 folhagens, frutas caídas, 3 pedras com musgo",
+        "região (jardim.mjs): mapa 109 → 134 colunas, passagem nas linhas 13–15; riacho e poças de água turva; 335 peças \"de\": \"jardim\"; a hidra em x 744, z 66 e a fogueira `jardim` na entrada",
+        "clima (js/jardim.js): a zona `jardim` do mapa.json tinge a névoa e o céu de amarelo-esverdeado, neblina baixa em sprites; lama e musgo no corDoChao",
+        "conferido no jogo (Chrome sem janela, save protegido): entrada, hidra, riacho; npm test 36 ok. Não conferidos: desempenho medido, noite, celular"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-07"
     }
   ]
 }

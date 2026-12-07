@@ -62,6 +62,10 @@ export const PROPS = [
   'lp-Rock_N10', 'lp-Rock_Seixos_1', 'lp-Rock_Seixos_2', 'lp-Rock_Seixos_3', 'lp-Rock_Seixos_4',
   // as MOITAS DE CAPIM (os arbustos do mapa): desenhadas e postas por `ferramentas/lowpoly/arbusto.mjs`
   'lp-Bush_1', 'lp-Bush_2', 'lp-Bush_3',
+  // o JARDIM APODRECIDO (07/12/2026): as árvores podres, as flores murchas, as folhas e as frutas caídas,
+  // desenhadas e gravadas por `ferramentas/cenarios/jardim-pecas.mjs` (postas pelo jardim.mjs)
+  'jd-Tree_Podre_1', 'jd-Tree_Podre_2', 'jd-Tree_Podre_3', 'jd-Flower_Murcha_1', 'jd-Flower_Murcha_2', 'jd-Flower_Murcha_3',
+  'jd-Plant_Folhas_1', 'jd-Plant_Folhas_2', 'jd-Plant_Frutas', 'jd-Rock_Musgo_1', 'jd-Rock_Musgo_2', 'jd-Rock_Musgo_3',
 ];
 
 // Os MODELOS DE BLOCOS (assets/modelos/<nome>.json), montados no Editor de
@@ -569,6 +573,7 @@ async function carregarMapa() {
     // e as TAGS de lugar (world.js, aplicarMarcos; faltando, valem as do código)
     Assets.relevo = m.relevo;
     Assets.agua = m.agua;
+    Assets.zonas = m.zonas;   // as ZONAS de clima (o jardim: js/jardim.js)
     Assets.marcos = m.marcos;
     return m.linhas;
   } catch (e) {
@@ -767,7 +772,7 @@ export const Assets = {
       // deixaria cinza; ela é MULTIPLICADA pelo mesmo tom da natureza (escurecer
       // para a noite). Uma vez por material: um material repetido em duas
       // malhas escureceria duas vezes.
-      if (/^(megakit|vila|estilizada|arvores|natureza|plantio|gi|lp)-/.test(name)) {
+      if (/^(megakit|vila|estilizada|arvores|natureza|plantio|gi|lp|jd)-/.test(name)) {
         const vistos = new Set();
         this.props[name].traverse((c) => {
           // As `gi-` são quase só CARTAS de pé (folhas, pétalas, espigas): com o sol a pino a
@@ -785,8 +790,8 @@ export const Assets = {
           if (!c.isMesh || vistos.has(c.material)) return;
           vistos.add(c.material);
           // (as pedras `lp-` ficam com a cor do arquivo: escurecidas, saíam quase pretas no campo claro)
-          // (as moitas `lp-Bush_` também: a cor delas já é a do capim)
-          if (!/^lp-(Rock|Bush)_/.test(name)) c.material.color.multiply(new THREE.Color(0xa8b4a8));
+          // (as moitas `lp-Bush_` também: a cor delas já é a do capim; e as `jd-` do jardim, já na cor dele)
+          if (!/^lp-(Rock|Bush)_|^jd-/.test(name)) c.material.color.multiply(new THREE.Color(0xa8b4a8));
         });
         continue;
       }
