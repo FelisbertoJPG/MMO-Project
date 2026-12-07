@@ -1,5 +1,5 @@
 {
-  "proximo": 36,
+  "proximo": 37,
   "tarefas": [
     {
       "id": "T-001",
@@ -554,6 +554,22 @@
         "o centro do peito: por cima da fenda da casca (0,9 cm de largura, y 119–157) havia 4 pedaços soltos — os 2 cadarços (90+92), o cordão do meio (22) e o nó de pontas da gola (21) — até 4 camadas uma em cima da outra",
         "pele.mjs peitoLiso (saem os pedaços pequenos inteiros na frente do peito; a fenda vai para x=0, z na média, costura de 25 triângulos) e simplificarArmadura (colapso de arestas pelo erro quadrático, só nos pedaços grandes, borda fixa, sem virar triângulo nem juntar pesos diferentes); gravar.mjs --peito-liso [x,y0,y1] --simplificar [fração] --erro <cm>",
         "gravado com --peito-liso --simplificar 0.5 --erro 0.8: 1331 → 735 triângulos (as cascas 925 → 529); os triângulos de fora dentro da pele 160 → 104. Ficaram as pontas do laço penduradas na cintura e as 2 peças da gola de trás. Prancha antes×depois conferida. O de antes no scratchpad. NÃO publicado (T-030)"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-06"
+    },
+    {
+      "id": "T-036",
+      "titulo": "Corpete da Feminino: espelhar o lado esquerdo no direito",
+      "pedido": "agora espelha o lado esquerdo da armadura com o direito",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-06",
+      "notas": [
+        "o esquerdo = +x, a esquerda do boneco (a convenção do espelharArmadura, T-020); as duas prévias na prancha",
+        "o dono escolheu pela foto: o esquerdo DELA (+x). Gravado: 748 triângulos, 6 pedaços simétricos",
+        "espelharArmadura (pele.mjs): só se corta na costura o pedaço que cruza o meio de verdade (x < −2 a x > 2); cordões, laços e as peças da gola de trás vão inteiros pelo meio deles (do lado que fica: ficam e ganham cópia; do outro: saem; no meio: ficam sem cópia). Antes, o cordão da cintura (88 tri, x −2,2..0,5) virava um toco achatado em x = 0"
       ],
       "atalho": false,
       "fechada": "2026-12-06"
