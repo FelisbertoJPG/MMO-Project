@@ -1,5 +1,5 @@
 {
-  "proximo": 43,
+  "proximo": 44,
   "tarefas": [
     {
       "id": "T-001",
@@ -673,6 +673,22 @@
         "ajuste pontual: direto, lendo a base",
         "equipGuardadas/guardadaMatrix: com o escudo nas costas as armas vão por baixo (10 e 12,5 cm; o escudo a 20); a 2ª guardada, se for machado, vai às costas cruzada (costas2, o espelho); machado nas costas de cabeça para cima",
         "leitura do pedido: o X acontece quando a 2ª arma (a mais curta) é um machado — hoje o jogador só tem um machado, então o X é espada longa + machado. Conferido só a sintaxe; não conferido no jogo"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-08"
+    },
+    {
+      "id": "T-043",
+      "titulo": "Mapa conceitual do mundo: as áreas numeradas, editável pelo dono e legível pelo agente",
+      "pedido": "Eu quero que tu faça um mapa do nosso mapa, com as areas marcadas com alguma numeração, assim posso falar \"a area 1 pode se mover por sul da area 3\". Na sequencia que criar o mapa e deixar ele tanto editavel por mim \"clicavel e adicionar marcações\" e possivel de ler bem por ti, sai sim podemos estruturar o mundo",
+      "area": "mapa-e-cenario",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-08",
+      "notas": [
+        "quadro/mapa.html (+ mapa.js, mapa-geo.js): o mapa de verdade desenhado dos dados do jogo (grade, relevo, água, decoração, fogueiras, chefes) e por cima as áreas numeradas, as ligações (com os lados: norte, sul…) e as marcas por letra",
+        "quadro/mapa-conceito.json: o que o dono edita e o agente lê, em [linha, coluna]; a semente = as 15 áreas de hoje e 16 ligações. Grava sozinha pela rota POST /__mapa-conceito do server.js (só localhost, sem HOSPEDAR); no Pages, só leitura + Baixar JSON",
+        "Conferido: as contas e a ida e volta do arquivo no Node; a página num DOM falso (criar, mover, renumerar, gravar, desfazer, o vigia do arquivo). Não conferido no navegador de verdade"
       ],
       "atalho": false,
       "fechada": "2026-12-08"

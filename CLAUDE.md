@@ -85,6 +85,7 @@ Nada a compilar: editou, recarregue a página. `window.game` é o `Game` no cons
 - **A ORDEM das listas é o número no save**: cores de cabelo, raças, penteados, barbas, sobrancelhas, batons — item novo entra no FIM.
 
 **Mapa e decoração** (→ base `mapa-e-cenario`)
+- **"Área N", "ligação LN", "marca X" na fala do dono = o MAPA CONCEITUAL** (`quadro/mapa.html`, que ele edita; os dados em `quadro/mapa-conceito.json`, em [linha, coluna] do mapa): leia o arquivo antes de responder ou de estruturar o mundo. As áreas e os números são dele: não renumere sem ele pedir.
 - Decoração é DADO (`assets/decor.json`, gravado pelo editor de cenas). Ferramenta que escreva nele: nada de campo que o editor não conheça e nada de `y` para "pousar".
 - **Colisão é do MAPA LÓGICO** (`js/mapa-logico.js`: grade, chão, colisões, caminho; o `World` é um `MapaLogico` que desenha): colisão nova entra em `montarColisoes`, nunca no desenho — o servidor monta as mesmas. Peça nova no `PROPS` → `node ferramentas/mapa-logico/medir-pecas.mjs` (o `npm test` acusa).
 - Spawns de bichos ficam no FIM de `spawnEnemies` (não mexer nos `netId`).

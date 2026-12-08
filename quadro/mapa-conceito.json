@@ -1,0 +1,274 @@
+{
+  "_leiame": "O MAPA CONCEITUAL do mundo: quadro/mapa.html o desenha por cima do mapa de verdade e grava aqui (no localhost, pela rota /__mapa-conceito do server.js). Coordenadas em [linha, coluna] do assets/mapa.json, as mesmas dos `marcos`: o centro da célula [l, c] fica em x = c·6 m, z = l·6 m, e a borda dela em ±0,5. O NORTE é a linha menor (em cima), o LESTE a coluna maior (à direita). Fora da grade do jogo (linha < 0 ou > 25, coluna < 0 ou > 133) é mundo que ainda não existe. areas: n (o número que o dono fala: 'a área 3'), nome, estado ('existe' = já está no jogo, 'planejada' = ideia), cor, pontos (o contorno), notas. ligacoes: id (L1, L2…), de/para (números de área), lados (de que lado de cada área o caminho sai e chega; a página calcula), sentido ('duplo' ou 'ida' = só de → para), pontos (o caminho), texto. marcas: id (A, B…), em, texto. notas: as notas gerais do dono.",
+  "versao": 1,
+  "areas": [
+    {
+      "n": 1,
+      "nome": "Corredor das Celas",
+      "estado": "existe",
+      "cor": "#c9a46a",
+      "pontos": [[22.5,0.5],[22.5,13.5],[24.5,13.5],[24.5,0.5]],
+      "notas": "Onde a Jornada começa (a cela da coluna 5). Um esqueleto dormindo no corredor."
+    },
+    {
+      "n": 2,
+      "nome": "Sala da Fogueira",
+      "estado": "existe",
+      "cor": "#e08a3c",
+      "pontos": [[18.5,3.5],[18.5,10.5],[21.5,10.5],[21.5,3.5]],
+      "notas": "A fogueira da masmorra; os expositores do espadão, do escudo de cavaleiro e da malha do Sentinela."
+    },
+    {
+      "n": 3,
+      "nome": "Sala da Guarda",
+      "estado": "existe",
+      "cor": "#a8825e",
+      "pontos": [[14.5,2.5],[14.5,11.5],[15.5,11.5],[15.5,13.5],[16.5,13.5],[17.5,11.5],[17.5,2.5]],
+      "notas": "Esqueletos da guarda. A leste, a alcova do tesouro (o baú dourado) e o arco que sai para a floresta."
+    },
+    {
+      "n": 4,
+      "nome": "Ossário",
+      "estado": "existe",
+      "cor": "#9a9480",
+      "pontos": [[8.5,1.5],[8.5,12.5],[13.5,12.5],[13.5,1.5]],
+      "notas": "Esqueletos: guerreiro, ladinos, magos."
+    },
+    {
+      "n": 5,
+      "nome": "Arena do Carrasco",
+      "estado": "existe",
+      "cor": "#c0533c",
+      "pontos": [[0.5,3.5],[0.5,10.5],[1.5,11.5],[5.5,11.5],[6.5,10.5],[6.5,3.5],[5.5,2.5],[1.5,2.5]],
+      "notas": "Chefe: o Carrasco, ao fundo, junto ao cepo."
+    },
+    {
+      "n": 6,
+      "nome": "Floresta",
+      "estado": "existe",
+      "cor": "#4f9a3a",
+      "pontos": [[9.5,16.5],[9.5,21.5],[10.5,23.5],[11.5,24.5],[13.5,24.5],[13.5,25.5],[17.5,25.5],[18.5,24.5],[20.5,23.5],[21.5,22.5],[21.5,17.5],[19.5,15.5],[18.5,14.5],[16.5,14.5],[16.5,13.5],[15.5,13.5],[15.5,14.5],[12.5,14.5],[10.5,15.5]],
+      "notas": "A estrada calçada em frente à masmorra; lobos, raposa e cervo. Ao norte, a escada escondida que sobe ao terraço."
+    },
+    {
+      "n": 7,
+      "nome": "Terraço do Wyrm",
+      "estado": "existe",
+      "cor": "#9c6bb0",
+      "pontos": [[1.5,14.5],[1.5,23.5],[8.5,23.5],[8.5,19.5],[9.5,19.5],[9.5,18.5],[8.5,18.5],[8.5,14.5]],
+      "notas": "O andar de cima (6 m), só pela escada da floresta. Chefe secreto: o Wyrm das Cinzas, no ninho."
+    },
+    {
+      "n": 8,
+      "nome": "Mata",
+      "estado": "existe",
+      "cor": "#76b04f",
+      "pontos": [[9.5,28.5],[9.5,35.5],[10.5,37.5],[11.5,38.5],[12.5,39.5],[19.5,39.5],[20.5,38.5],[21.5,37.5],[22.5,35.5],[22.5,29.5],[21.5,27.5],[20.5,26.5],[19.5,25.5],[13.5,25.5],[12.5,26.5],[11.5,27.5],[10.5,28.5]],
+      "notas": "Cervos, um cervo real, cavalos, um touro, raposas e uma alcateia."
+    },
+    {
+      "n": 9,
+      "nome": "Acampamento",
+      "estado": "existe",
+      "cor": "#d4a017",
+      "pontos": [[11.5,44.5],[11.5,50.5],[12.5,51.5],[13.5,52.5],[14.5,52.5],[14.5,54.5],[17.5,54.5],[17.5,52.5],[18.5,52.5],[19.5,51.5],[20.5,50.5],[20.5,44.5],[19.5,43.5],[18.5,41.5],[17.5,39.5],[14.5,39.5],[13.5,41.5],[12.5,43.5]],
+      "notas": "A fogueira onde nasce quem entra no Mundo online. Tendas, alvos, os expositores da espada longa, do machado e do couro do Batedor."
+    },
+    {
+      "n": 10,
+      "nome": "WindHills: Entrada",
+      "estado": "existe",
+      "cor": "#3e9fb0",
+      "pontos": [[14.5,54.5],[14.5,58.5],[9.5,58.5],[6.5,60.5],[5.5,62.5],[4.5,65.5],[4.5,66.5],[21.5,66.5],[21.5,65.5],[20.5,64.5],[19.5,62.5],[18.5,60.5],[17.5,60.5],[17.5,54.5]],
+      "notas": "A fogueira WindHills, logo depois da passagem. Cavalos."
+    },
+    {
+      "n": 11,
+      "nome": "WindHills: Lagoa",
+      "estado": "existe",
+      "cor": "#4b7bd1",
+      "pontos": [[4.5,66.5],[3.5,67.5],[2.5,70.5],[1.5,73.5],[1.5,82.5],[11.5,82.5],[11.5,66.5]],
+      "notas": "A lagoa grande e, ao sul dela, um acampamento (tendas, alvo). Raposa e cervo real."
+    },
+    {
+      "n": 12,
+      "nome": "WindHills: Moinho",
+      "estado": "existe",
+      "cor": "#c9b037",
+      "pontos": [[11.5,66.5],[11.5,82.5],[23.5,82.5],[23.5,70.5],[22.5,67.5],[21.5,66.5]],
+      "notas": "O moinho no alto do morro, com o trigal em volta. Cervos e cavalos."
+    },
+    {
+      "n": 13,
+      "nome": "WindHills: Ruínas do Platô",
+      "estado": "existe",
+      "cor": "#a3836b",
+      "pontos": [[1.5,82.5],[1.5,90.5],[2.5,93.5],[3.5,95.5],[4.5,100.5],[5.5,102.5],[7.5,103.5],[9.5,104.5],[12.5,104.5],[12.5,82.5]],
+      "notas": "O anel de pilares (a Mycohydra morou aqui até 07/12/2026) e a fogueira Ruínas do Platô."
+    },
+    {
+      "n": 14,
+      "nome": "WindHills: Laguinho",
+      "estado": "existe",
+      "cor": "#5bb39a",
+      "pontos": [[12.5,82.5],[12.5,104.5],[15.5,104.5],[15.5,103.5],[17.5,103.5],[18.5,102.5],[19.5,101.5],[20.5,100.5],[21.5,98.5],[22.5,96.5],[23.5,93.5],[23.5,82.5]],
+      "notas": "O laguinho e um arco de pedra. Um touro, raposas e cervos. A leste, a passagem para o Jardim Apodrecido."
+    },
+    {
+      "n": 15,
+      "nome": "Jardim Apodrecido",
+      "estado": "existe",
+      "cor": "#8a7a2e",
+      "pontos": [[3.5,113.5],[3.5,125.5],[4.5,127.5],[5.5,128.5],[6.5,129.5],[7.5,130.5],[10.5,130.5],[10.5,131.5],[14.5,131.5],[15.5,130.5],[17.5,129.5],[18.5,128.5],[19.5,127.5],[20.5,125.5],[20.5,114.5],[19.5,112.5],[18.5,111.5],[17.5,110.5],[15.5,110.5],[15.5,104.5],[12.5,104.5],[12.5,108.5],[8.5,108.5],[6.5,109.5],[5.5,110.5],[4.5,111.5]],
+      "notas": "Névoa, lama e o riacho turvo. Chefe: a Mycohydra na clareira; a fogueira na entrada."
+    }
+  ],
+  "ligacoes": [
+    {
+      "id": "L1",
+      "de": 1,
+      "para": 2,
+      "lados": ["norte","sul"],
+      "sentido": "duplo",
+      "pontos": [[23,7],[20.8,7]],
+      "texto": "o corredor da coluna 7"
+    },
+    {
+      "id": "L2",
+      "de": 2,
+      "para": 3,
+      "lados": ["norte","sul"],
+      "sentido": "duplo",
+      "pontos": [[19.2,7],[16.8,7]],
+      "texto": "o corredor da coluna 7"
+    },
+    {
+      "id": "L3",
+      "de": 3,
+      "para": 4,
+      "lados": ["norte","sul"],
+      "sentido": "duplo",
+      "pontos": [[15.2,7],[12.8,7]],
+      "texto": "o corredor da coluna 7"
+    },
+    {
+      "id": "L4",
+      "de": 4,
+      "para": 5,
+      "lados": ["norte","sul"],
+      "sentido": "duplo",
+      "pontos": [[9.2,7],[5.8,7]],
+      "texto": "o corredor das linhas 7 e 8"
+    },
+    {
+      "id": "L5",
+      "de": 3,
+      "para": 6,
+      "lados": ["leste","oeste"],
+      "sentido": "duplo",
+      "pontos": [[16,11],[16,16.5]],
+      "texto": "o arco da alcova do tesouro"
+    },
+    {
+      "id": "L6",
+      "de": 6,
+      "para": 7,
+      "lados": ["norte","sul"],
+      "sentido": "duplo",
+      "pontos": [[11,19],[7.8,19]],
+      "texto": "a escada escondida"
+    },
+    {
+      "id": "L7",
+      "de": 6,
+      "para": 8,
+      "lados": ["leste","oeste"],
+      "sentido": "duplo",
+      "pontos": [[16,23],[16,28]],
+      "texto": "aberto"
+    },
+    {
+      "id": "L8",
+      "de": 8,
+      "para": 9,
+      "lados": ["leste","oeste"],
+      "sentido": "duplo",
+      "pontos": [[16,37],[16,42.5]],
+      "texto": "aberto"
+    },
+    {
+      "id": "L9",
+      "de": 9,
+      "para": 10,
+      "lados": ["leste","sudoeste"],
+      "sentido": "duplo",
+      "pontos": [[16,51],[16,60]],
+      "texto": "a passagem das linhas 15 a 17"
+    },
+    {
+      "id": "L10",
+      "de": 10,
+      "para": 11,
+      "lados": ["nordeste","oeste"],
+      "sentido": "duplo",
+      "pontos": [[9,64],[8,69]],
+      "texto": "campo aberto"
+    },
+    {
+      "id": "L11",
+      "de": 10,
+      "para": 12,
+      "lados": ["sudeste","oeste"],
+      "sentido": "duplo",
+      "pontos": [[16,64],[16,69]],
+      "texto": "campo aberto"
+    },
+    {
+      "id": "L12",
+      "de": 11,
+      "para": 12,
+      "lados": ["sul","norte"],
+      "sentido": "duplo",
+      "pontos": [[9.5,75],[13.5,75]],
+      "texto": "campo aberto"
+    },
+    {
+      "id": "L13",
+      "de": 11,
+      "para": 13,
+      "lados": ["leste","noroeste"],
+      "sentido": "duplo",
+      "pontos": [[6,80],[6,85]],
+      "texto": "campo aberto"
+    },
+    {
+      "id": "L14",
+      "de": 12,
+      "para": 14,
+      "lados": ["leste","oeste"],
+      "sentido": "duplo",
+      "pontos": [[17,80],[17,85]],
+      "texto": "campo aberto"
+    },
+    {
+      "id": "L15",
+      "de": 13,
+      "para": 14,
+      "lados": ["sul","norte"],
+      "sentido": "duplo",
+      "pontos": [[10.5,92],[14.5,92]],
+      "texto": "campo aberto"
+    },
+    {
+      "id": "L16",
+      "de": 14,
+      "para": 15,
+      "lados": ["nordeste","oeste"],
+      "sentido": "duplo",
+      "pontos": [[14,101],[14,111]],
+      "texto": "a passagem das linhas 13 a 15"
+    }
+  ],
+  "marcas": [],
+  "notas": ""
+}

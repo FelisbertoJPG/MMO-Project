@@ -59,6 +59,30 @@ function progresso(req, res) {
   res.writeHead(405); res.end();
 }
 
+// O MAPA CONCEITUAL (quadro/mapa.html): a página grava as áreas numeradas, as ligações e
+// as marcas do dono em quadro/mapa-conceito.json, um arquivo do repositório (o agente o lê).
+// Só POST, e só deste computador sem HOSPEDAR (ver a trava no pedido). No Pages não há esta
+// rota: a página fica só de leitura lá e oferece baixar o JSON.
+const MAPA_CONCEITO = path.join(root, 'quadro', 'mapa-conceito.json');
+function gravarMapaConceito(req, res) {
+  const json = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+  if (req.method !== 'POST') { res.writeHead(405); return res.end(); }
+  let body = '';
+  req.setEncoding('utf8');
+  req.on('data', (c) => { body += c; if (body.length > 2e6) req.destroy(); });
+  req.on('end', () => {
+    let d;
+    try { d = JSON.parse(body); } catch { return json(400, { erro: 'JSON inválido' }); }
+    if (!d || typeof d !== 'object' || !Array.isArray(d.areas)) return json(400, { erro: 'sem a lista de áreas' });
+    // num temporário e renomeia: um desligamento no meio não corta o arquivo
+    const tmp = MAPA_CONCEITO + '.tmp';
+    fs.writeFile(tmp, body, (err) => {
+      if (err) return json(500, { erro: err.message });
+      fs.rename(tmp, MAPA_CONCEITO, (err2) => err2 ? json(500, { erro: err2.message }) : json(200, { ok: true }));
+    });
+  });
+}
+
 // O servidor escuta em TODAS as interfaces (é o que deixa o amigo da mesma rede
 // entrar na sala, e quem hospeda um mundo recebe os jogadores por aqui). Por
 // isso o que é do jogador — o save — só atende pedidos deste próprio computador.
@@ -106,6 +130,10 @@ http.createServer((req, res) => {
   if (urlPath === '/__save') {
     if (HOSPEDANDO || !soDaqui(req)) { res.writeHead(403); return res.end(); }
     return progresso(req, res);
+  }
+  if (urlPath === '/__mapa-conceito') {
+    if (HOSPEDANDO || !soDaqui(req)) { res.writeHead(403); return res.end(); }
+    return gravarMapaConceito(req, res);
   }
   // Salas na rede local (rede-local.mjs)
   if (HOSPEDANDO && urlPath.startsWith('/__lan/')) { res.writeHead(404); return res.end(); }

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa do Mundo — Lubelion</title>
+<style>
+  /* O MAPA CONCEITUAL (quadro/mapa.js): o mapa de verdade, desenhado dos dados do jogo, e por
+     cima as áreas numeradas, as ligações e as marcas do dono (quadro/mapa-conceito.json). */
+  :root {
+    --fundo: #f4f1ea; --coluna: #e9e4d8; --cartao: #fffdf8; --texto: #2b2620;
+    --fraco: #7a7064; --borda: #d6cfbf; --destaque: #8a5a1c; --erro: #b4412b; --ok: #3f7a3a;
+    --mapa-fundo: #ddd5c4; --regua: rgba(244, 241, 234, .88); --grade: rgba(60, 50, 35, .16); --grade-forte: rgba(60, 50, 35, .34);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --fundo: #17150f; --coluna: #221f17; --cartao: #2c281e; --texto: #ece6d8;
+      --fraco: #a39a88; --borda: #3a3428; --destaque: #e0a95a; --erro: #ef7a5f; --ok: #8cc47f;
+      --mapa-fundo: #100e0a; --regua: rgba(23, 21, 15, .86); --grade: rgba(236, 230, 216, .08); --grade-forte: rgba(236, 230, 216, .2);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; background: var(--fundo); color: var(--texto); font: 13px/1.4 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 12px; border-bottom: 1px solid var(--borda); }
+  h1 { font-size: 16px; margin: 0 10px 0 0; }
+  .grupo { display: flex; gap: 4px; }
+  button { font: inherit; padding: 4px 10px; border: 1px solid var(--borda); border-radius: 6px; background: var(--cartao); color: var(--texto); cursor: pointer; }
+  button:hover { border-color: var(--destaque); }
+  button.ativa { background: var(--destaque); border-color: var(--destaque); color: var(--cartao); }
+  button kbd { font: 11px/1 system-ui, sans-serif; opacity: .65; margin-left: 4px; }
+  button:disabled { opacity: .4; cursor: default; }
+  #salvo { color: var(--fraco); font-size: 12px; margin-left: 4px; }
+  #salvo.erro { color: var(--erro); }
+  #salvo.ok { color: var(--ok); }
+  header a { margin-left: auto; color: var(--destaque); }
+  #aviso { padding: 8px 12px; background: var(--erro); color: #fff; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  #aviso[hidden] { display: none; }
+  #aviso button { background: #fff; color: #222; }
+
+  main { flex: 1; display: flex; min-height: 0; }
+  #palco { position: relative; flex: 1; overflow: hidden; background: var(--mapa-fundo); }
+  #mapa { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; }
+  #mapa.ferr-area, #mapa.ferr-ligacao, #mapa.ferr-marca { cursor: crosshair; }
+  #mapa.mao { cursor: grab; }
+  #mapa.arrastando { cursor: grabbing; }
+  #regua-topo, #regua-lado { position: absolute; background: var(--regua); color: var(--fraco); font-size: 10px; pointer-events: none; overflow: hidden; }
+  #regua-topo { left: 0; right: 0; top: 0; height: 17px; }
+  #regua-lado { top: 0; bottom: 0; left: 0; width: 24px; }
+  #regua-topo span { position: absolute; top: 2px; transform: translateX(-50%); }
+  #regua-lado span { position: absolute; left: 3px; transform: translateY(-50%); }
+  #cursor, #escala { position: absolute; bottom: 8px; padding: 3px 8px; background: var(--regua); border-radius: 4px; font-size: 12px; pointer-events: none; }
+  #cursor { left: 32px; }
+  #escala { right: 10px; display: flex; align-items: center; gap: 8px; }
+  #escala i { display: block; height: 6px; border: 2px solid var(--texto); border-top: 0; }
+  #carregando { position: absolute; inset: 0; display: grid; place-items: center; color: var(--fraco); font-size: 15px; }
+
+  /* as camadas do SVG (x = coluna, y = linha: 1 unidade = 1 célula de 6 m) */
+  #grade path { fill: none; stroke: var(--grade); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  #grade path.grossa { stroke: var(--grade-forte); }
+  #mapa.longe #grade path.fina { display: none; }
+  #paredes { fill: none; stroke: #15120e; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  #chao, #decor, #paredes, #grade, .poi { pointer-events: none; }
+  .area polygon { fill-opacity: .2; }
+  .area.planejada polygon { fill-opacity: .1; }
+  .area.sel polygon { fill-opacity: .32; }
+  .rotulo text, .marca text, .etiq text, .poi text { dominant-baseline: central; font-family: system-ui, sans-serif; }
+  .rotulo text, .marca text, .etiq text { text-anchor: middle; font-weight: 700; }
+  .halo { paint-order: stroke; stroke-linejoin: round; }
+  .alca { fill: #fff; stroke: #111; cursor: move; }
+  .alca.meio { fill: rgba(255, 255, 255, .55); cursor: copy; }
+
+  aside { width: 340px; overflow-y: auto; border-left: 1px solid var(--borda); padding: 10px 12px 24px; background: var(--coluna); }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; margin: 14px 0 6px; color: var(--fraco); }
+  #selecao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 8px; padding: 10px; }
+  #selecao h3 { margin: 0 0 8px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  #selecao h3 input { width: 64px; font-size: 15px; font-weight: 700; }
+  #selecao label { display: block; margin: 6px 0; font-size: 12px; color: var(--fraco); }
+  #selecao input:not([type="color"]), #selecao select, #selecao textarea, #notas { display: block; width: 100%; margin-top: 2px; font: 13px/1.4 system-ui, sans-serif; color: var(--texto); background: var(--fundo); border: 1px solid var(--borda); border-radius: 5px; padding: 4px 6px; }
+  #selecao textarea, #notas { resize: vertical; }
+  #selecao .info { font-size: 12px; color: var(--fraco); margin: 8px 0; }
+  #selecao .botoes { display: flex; gap: 6px; flex-wrap: wrap; }
+  .dica { color: var(--fraco); margin: 0; }
+  ul.lista { list-style: none; margin: 0; padding: 0; }
+  ul.lista li { padding: 3px 6px; border-radius: 5px; cursor: pointer; display: flex; gap: 6px; align-items: baseline; }
+  ul.lista li:hover { background: var(--cartao); }
+  ul.lista li.sel { background: var(--cartao); outline: 1px solid var(--destaque); }
+  ul.lista em { color: var(--fraco); font-size: 11px; }
+  .bola { display: inline-grid; place-items: center; min-width: 22px; height: 18px; padding: 0 4px; border-radius: 9px; color: #fff; font-weight: 700; font-size: 11px; text-shadow: 0 0 2px #000; flex: none; }
+  .bola.marca { background: #c8443c; }
+  .bola.lig { background: #6b5a2a; }
+  .vazia { color: var(--fraco); font-size: 12px; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--fraco); }
+  .camadas label { display: inline-flex; gap: 4px; align-items: center; margin: 3px 10px 3px 0; }
+  .atalhos { font-size: 12px; padding-left: 16px; margin: 6px 0; }
+  .atalhos li { margin: 3px 0; }
+  kbd { font: 11px/1.2 ui-monospace, monospace; padding: 0 4px; border: 1px solid var(--borda); border-radius: 3px; background: var(--cartao); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mapa do Mundo</h1>
+  <div class="grupo" id="ferramentas">
+    <button data-ferramenta="mover" title="Selecionar, mover e editar">Mover<kbd>V</kbd></button>
+    <button data-ferramenta="area" title="Desenhar uma área: clique os cantos, ou arraste um retângulo">Área<kbd>A</kbd></button>
+    <button data-ferramenta="ligacao" title="Ligar duas áreas: clique o caminho de uma até a outra">Ligação<kbd>L</kbd></button>
+    <button data-ferramenta="marca" title="Pôr uma marca com texto">Marca<kbd>M</kbd></button>
+  </div>
+  <div class="grupo">
+    <button id="b-desfazer" title="Desfazer (Ctrl+Z)">↶</button>
+    <button id="b-refazer" title="Refazer (Ctrl+Y)">↷</button>
+    <button id="b-enquadrar" title="Ver o mapa inteiro">Enquadrar<kbd>F</kbd></button>
+  </div>
+  <div class="grupo">
+    <button id="b-gravar" title="Gravar agora (Ctrl+S); a página grava sozinha logo depois de cada mudança">Gravar</button>
+    <button id="b-baixar" title="Baixar o arquivo mapa-conceito.json">Baixar JSON</button>
+  </div>
+  <span id="salvo"></span>
+  <a href="./">Quadro de tarefas</a>
+</header>
+<div id="aviso" hidden></div>
+<main>
+  <div id="palco">
+    <svg id="mapa" xmlns="http://www.w3.org/2000/svg">
+      <g id="mundo">
+        <image id="chao" preserveAspectRatio="none"/>
+        <g id="decor"></g>
+        <path id="paredes"/>
+        <g id="grade"></g>
+        <g id="camadas"></g>
+      </g>
+    </svg>
+    <div id="regua-topo"></div>
+    <div id="regua-lado"></div>
+    <div id="cursor"></div>
+    <div id="escala"><span>N ↑</span><i></i><span></span></div>
+    <div id="carregando">carregando o mapa…</div>
+  </div>
+  <aside>
+    <div id="selecao"></div>
+    <h2>Áreas</h2>
+    <ul class="lista" id="lista-areas"></ul>
+    <h2>Ligações</h2>
+    <ul class="lista" id="lista-ligacoes"></ul>
+    <h2>Marcas</h2>
+    <ul class="lista" id="lista-marcas"></ul>
+    <h2>Notas gerais</h2>
+    <textarea id="notas" rows="6" placeholder="Ideias para o mundo, a ordem das áreas, o que falta…"></textarea>
+    <details open>
+      <summary>Camadas</summary>
+      <div class="camadas" id="camadas-opcoes"></div>
+    </details>
+    <details>
+      <summary>Como usar</summary>
+      <ul class="atalhos">
+        <li><b>Ver</b>: arraste no vazio (ou com o botão do meio, o direito, ou <kbd>Espaço</kbd>) para mover; a roda do mouse dá zoom.</li>
+        <li><b>Área</b> <kbd>A</kbd>: clique os cantos e feche clicando no 1º ponto, clicando de novo no último ou com <kbd>Enter</kbd>. Ou arraste para fazer um retângulo. Nasce "planejada".</li>
+        <li><b>Ligação</b> <kbd>L</kbd>: clique o caminho de uma área até a outra e termine clicando de novo no último ponto ou com <kbd>Enter</kbd>. A página descobre as duas áreas e os lados (norte, sul…).</li>
+        <li><b>Marca</b> <kbd>M</kbd>: clique onde quer; ela ganha uma letra (A, B…) e o texto vai no painel.</li>
+        <li><b>Editar</b> <kbd>V</kbd>: clique para selecionar e arraste para mover. Na área ou na ligação selecionada: arraste os quadrados (os cantos); arraste as bolinhas do meio para criar um canto; clique com o botão direito num canto para apagá-lo.</li>
+        <li>Os pontos encaixam de meia em meia célula; segure <kbd>Shift</kbd> para soltar.</li>
+        <li><kbd>Esc</kbd> cancela · <kbd>Delete</kbd> apaga o selecionado · <kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd> · <kbd>Ctrl+S</kbd> grava já · <kbd>F</kbd> enquadra.</li>
+        <li>No localhost a página grava sozinha em <code>quadro/mapa-conceito.json</code>, que o agente lê. Fora dele (GitHub Pages) fica só de leitura: use "Baixar JSON".</li>
+        <li>O mapa de baixo vem do jogo (assets/mapa.json, decor.json, as fogueiras e os chefes do código): muda sozinho quando o mundo muda. O norte é para cima; as réguas são as linhas e colunas do mapa.</li>
+      </ul>
+    </details>
+  </aside>
+</main>
+<script type="module" src="mapa.js"></script>
+</body>
+</html>
