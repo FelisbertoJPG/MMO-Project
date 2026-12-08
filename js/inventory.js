@@ -10,19 +10,31 @@ const pct = (v) => `${Math.round(v * 100)}%`;
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 /** O palco do inventário abre com o personagem meio de lado, olhando para os painéis (rad; arrastar gira). */
 const GIRO_DO_PALCO = 0.45;
+/** Quantas armas o jogador carrega (T-040): uma na mão, as outras nas costas e na cintura. */
+export const VAGAS_DE_ARMA = 3;
 /**
- * As VAGAS DO EQUIPAMENTO (a coluna do meio, como no Elden Ring): a 1ª coluna é a armadura, de
- * cima para baixo; a 2ª, as mãos e os anéis. Vazia, a vaga mostra a silhueta de um item do tipo.
+ * As VAGAS DO EQUIPAMENTO (a coluna do meio, como no Elden Ring): a 1ª coluna são as três armas
+ * (a da mão acesa) e a mão esquerda; a 2ª, a armadura de cima para baixo; a 3ª, os anéis. Vazia,
+ * a vaga mostra a silhueta de um item do tipo.
  */
 const VAGAS = [
+  ...Array.from({ length: VAGAS_DE_ARMA }, (_, i) => ({ nome: `Arma ${i + 1}`, aba: 'weapon', arma: i, id: (eq) => eq.armas[i], fantasma: () => ITEMS.longsword?.icon })),
+  { nome: 'Mão esq.', aba: 'weapon', id: (eq) => eq.left, fantasma: () => ITEMS.shieldRound?.icon },
   ...LUGARES.map((l) => ({ nome: NOME_DO_LUGAR[l], aba: 'armadura', id: (eq) => eq.armadura[l], fantasma: () => Object.values(ITEMS).find((d) => d.type === 'armadura' && d.lugar === l)?.icon })),
-  { nome: 'Mão direita', aba: 'weapon', id: (eq) => eq.weapon, fantasma: () => ITEMS.longsword?.icon },
-  { nome: 'Mão esquerda', aba: 'weapon', id: (eq) => eq.left, fantasma: () => ITEMS.shieldRound?.icon },
   { nome: 'Anel', aba: 'ring', id: (eq) => eq.rings[0], fantasma: () => ITEMS.ringWolf?.icon },
   { nome: 'Anel', aba: 'ring', id: (eq) => eq.rings[1], fantasma: () => ITEMS.ringWolf?.icon },
 ];
 /** Armadura vazia: um lugar para cada peça (ficha.js `LUGARES`). */
 export const armaduraVazia = () => Object.fromEntries(LUGARES.map((l) => [l, null]));
+/**
+ * O equipamento vazio. AS TRÊS ARMAS (T-040): `armas` são as vagas e `ativa` a que está na mão;
+ * `weapon` (o que o jogo todo lê e grava: o player, a rede, o HUD) é a arma da vaga ativa.
+ */
+export const equipadoVazio = () => ({
+  armas: Array(VAGAS_DE_ARMA).fill(null), ativa: 0, left: null, rings: [null, null], armadura: armaduraVazia(),
+  get weapon() { return this.armas[this.ativa] ?? null; },
+  set weapon(id) { this.armas[this.ativa] = id; },
+});
 
 export const fmtTime = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -31,7 +43,8 @@ export class Inventory {
     this.game = game;
     this.items = new Map();
     // O morto-vivo acorda na cela sem nada
-    this.equipped = { weapon: null, left: null, rings: [null, null], armadura: armaduraVazia() };
+    this.equipped = equipadoVazio();
+    this.vagaArma = null;   // a vaga de arma tocada no inventário: o próximo "Equipar" de arma vai para ela
     this.lastShield = null;
     this.torchTime = 0;
     this.belt = [null, null, null, null];
@@ -108,9 +121,33 @@ export class Inventory {
     if (i >= 0) this.belt[i] = null;
     if (!this.belt[this.beltIdx]) this.cycleQuick();
     if (this.equipped.left === id) this.equipped.left = null;
+    const a = this.equipped.armas.indexOf(id);
+    if (a >= 0) this.equipped.armas[a] = null;
   }
 
   currentQuick() { return this.belt[this.beltIdx]; }
+
+  /**
+   * ← / → (a cruz, como no Elden Ring): a arma da próxima vaga ocupada vai para a mão; as vazias
+   * e as que a árvore tranca ficam de fora. Devolve se trocou (quem chama refaz o corpo).
+   */
+  trocarArma(dir = 1) {
+    const eq = this.equipped, n = eq.armas.length;
+    for (let i = 1; i < n; i++) {
+      const k = (eq.ativa + i * dir + n * 2) % n;
+      if (eq.armas[k] && !this.trava(ITEMS[eq.armas[k]])) { eq.ativa = k; return true; }
+    }
+    return false;
+  }
+
+  /** Para que vaga vai a próxima arma equipada: a tocada no inventário, a 1ª vazia, ou a da mão. */
+  vagaParaArma() {
+    const armas = this.equipped.armas;
+    return this.vagaArma ?? (armas.includes(null) ? armas.indexOf(null) : this.equipped.ativa);
+  }
+
+  /** As armas GUARDADAS (as das outras vagas): o corpo as leva nas costas e na cintura. */
+  get armasGuardadas() { return this.equipped.armas.filter((id, i) => id && i !== this.equipped.ativa); }
 
   cycleQuick(dir = 1) {
     for (let i = 1; i <= this.belt.length; i++) {
@@ -141,7 +178,7 @@ export class Inventory {
   /** Tira da mão e do corpo o que a árvore não deixa mais usar (refez a árvore, save antigo). Devolve os nomes. */
   soltarTrancados() {
     const eq = this.equipped, nomes = [];
-    if (eq.weapon && this.trava(ITEMS[eq.weapon])) { nomes.push(ITEMS[eq.weapon].name); eq.weapon = null; }
+    eq.armas.forEach((id, i) => { if (id && this.trava(ITEMS[id])) { nomes.push(ITEMS[id].name); eq.armas[i] = null; } });
     for (const l of LUGARES) if (eq.armadura[l] && this.trava(ITEMS[eq.armadura[l]])) { nomes.push(ITEMS[eq.armadura[l]].name); eq.armadura[l] = null; }
     if (nomes.length) { this.game.player.refreshEquipment(); if (this.isOpen) this.render(); }
     return nomes;
@@ -154,8 +191,12 @@ export class Inventory {
     const tirando = this.isEquipped(id);
     const trava = !tirando && this.trava(def);
     if (trava) { this.game.ui.toast(trava); return; }
-    if (def.type === 'weapon') this.equipped.weapon = this.equipped.weapon === id ? null : id;
-    else if (def.type === 'shield') {
+    if (def.type === 'weapon') {
+      // já numa vaga: sai dela. Senão entra na vaga tocada no inventário, ou na 1ª vazia, ou na da mão
+      const armas = this.equipped.armas, em = armas.indexOf(id);
+      if (em >= 0) armas[em] = null;
+      else armas[this.vagaParaArma()] = id;
+    } else if (def.type === 'shield') {
       if (this.equipped.left === id) this.equipped.left = null;
       else { this.equipped.left = id; this.lastShield = id; }
     } else if (def.type === 'torch') {
@@ -185,7 +226,7 @@ export class Inventory {
     this.render();
   }
 
-  isEquipped(id) { return this.equipped.weapon === id || this.equipped.left === id || this.equipped.rings.includes(id) || this.equipped.armadura[ITEMS[id]?.lugar] === id; }
+  isEquipped(id) { return this.equipped.armas.includes(id) || this.equipped.left === id || this.equipped.rings.includes(id) || this.equipped.armadura[ITEMS[id]?.lugar] === id; }
 
   /**
    * Abre em TELA INTEIRA no palco da criação de personagem (js/palco-criacao.js: só o corpo aceso,
@@ -194,6 +235,7 @@ export class Inventory {
   open() {
     this.isOpen = true;
     this.giro = GIRO_DO_PALCO;
+    this.vagaArma = null;
     this.el.classList.remove('hidden');
     document.body.classList.add('inventario');
     this.game.player.esconderCorpo?.(false);   // (a primeira pessoa esconde o corpo da câmera)
@@ -281,17 +323,20 @@ export class Inventory {
       this.gridEl.appendChild(c);
     }
 
-    // AS VAGAS DO EQUIPAMENTO (tocar mostra o item na grade e no detalhe)
+    // AS VAGAS DO EQUIPAMENTO (tocar mostra o item na grade e no detalhe). As de ARMA: a acesa é a
+    // da mão; a tocada (`vagaArma`, tracejada) recebe a próxima arma equipada
     this.equipEl.innerHTML = '';
     for (const v of VAGAS) {
       const id = v.id(this.equipped);
+      const daArma = v.arma !== undefined;
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'inv-vaga' + (id ? '' : ' vazia') + (id && id === this.selected ? ' sel' : '');
+      b.className = 'inv-vaga' + (id ? '' : ' vazia') + (id && id === this.selected ? ' sel' : '')
+        + (daArma && v.arma === this.equipped.ativa ? ' ativa' : '') + (daArma && v.arma === this.vagaArma ? ' alvo' : '');
       if (id) b.dataset.id = id;
-      b.title = id ? `${v.nome}: ${ITEMS[id].name}` : `${v.nome} (vazia)`;
+      b.title = (id ? `${v.nome}: ${ITEMS[id].name}` : `${v.nome} (vazia)`) + (daArma && v.arma === this.equipped.ativa ? ' — na mão' : '');
       b.innerHTML = `<span class="inv-caixa">${id ? this.iconFor(id) : (v.fantasma() ?? '')}${id === 'torch' ? `<span class="q">${fmtTime(this.torchTime)}</span>` : ''}</span><span class="inv-rotulo">${esc(v.nome)}</span>`;
-      b.addEventListener('click', () => this.mostrarDaVaga(v.aba, id));
+      b.addEventListener('click', () => { if (daArma) this.vagaArma = v.arma; this.mostrarDaVaga(v.aba, id); });
       this.equipEl.appendChild(b);
     }
 
@@ -345,7 +390,7 @@ export class Inventory {
     const actions = q('.d-actions');
     actions.innerHTML = '';
     const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.addEventListener('click', fn); actions.appendChild(b); };
-    if (def.type === 'weapon') btn(this.equipped.weapon === id ? 'Desequipar' : 'Equipar', () => this.equip(id));
+    if (def.type === 'weapon') btn(this.equipped.armas.includes(id) ? 'Desequipar' : `Equipar (arma ${this.vagaParaArma() + 1})`, () => this.equip(id));
     if (def.type === 'shield') btn(this.equipped.left === id ? 'Desequipar' : 'Equipar (mão esq.)', () => this.equip(id));
     if (def.type === 'torch') btn(this.equipped.left === 'torch' ? 'Apagar e guardar' : 'Acender (mão esq.)', () => this.equip(id));
     if (def.type === 'ring') btn(this.equipped.rings.includes(id) ? 'Remover' : 'Equipar', () => this.equip(id));

@@ -66,6 +66,8 @@ export class Sfx {
   heal() {
     [523, 659, 784, 1046].forEach((f, i) => this.tone({ freq: f, dur: 0.9, vol: 0.08, delay: i * 0.07 }));
   }
+  /** Trocar de arma (T-040): o aço raspando ao sair da bainha e um tinido curto. */
+  sacarArma() { this.noise({ dur: 0.22, freq: 2600, q: 4, vol: 0.16, attack: 0.02, sweepTo: 4200 }); this.tone({ freq: 1500, type: 'triangle', dur: 0.2, vol: 0.035, delay: 0.17 }); }
   pickup() { this.tone({ freq: 660, dur: 0.3, vol: 0.12 }); this.tone({ freq: 990, dur: 0.5, vol: 0.1, delay: 0.08 }); }
   souls() { this.tone({ freq: 1200, dur: 0.6, vol: 0.05, slideTo: 1800 }); }
   bonfire() {

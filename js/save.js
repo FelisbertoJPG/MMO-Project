@@ -154,7 +154,8 @@ export function coletar(game) {
     },
     inventario: {
       itens: [...inv.items.entries()],
-      equipado: { weapon: inv.equipped.weapon, left: inv.equipped.left, rings: [...inv.equipped.rings], armadura: { ...inv.equipped.armadura } },
+      // (`weapon` = a da mão, como antes: um jogo de versão velha ainda abre o save; `armas`/`armaAtiva`: as três vagas, T-040)
+      equipado: { weapon: inv.equipped.weapon, armas: [...inv.equipped.armas], armaAtiva: inv.equipped.ativa, left: inv.equipped.left, rings: [...inv.equipped.rings], armadura: { ...inv.equipped.armadura } },
       ultimoEscudo: inv.lastShield, tocha: inv.torchTime,
       cinto: [...inv.belt], cintoIdx: inv.beltIdx,
     },
@@ -195,7 +196,14 @@ export function aplicarProgresso(game, s) {
   const tinhaEstus = (s.inventario.itens ?? []).some(([id]) => id === 'estus');
   if (tinhaEstus) inv.items.set('paoDuro', Math.min(ITEMS.paoDuro.max, (inv.items.get('paoDuro') ?? 0) + 5));
   const eq = { weapon: null, left: null, rings: [null, null], ...s.inventario.equipado };
-  inv.equipped.weapon = existe(eq.weapon) ? eq.weapon : null;
+  // AS TRÊS ARMAS (T-040): save de antes delas só tem a da mão, que vai para a 1ª vaga; cada arma numa
+  // vaga só, e do tipo arma
+  const armas = Array.isArray(eq.armas) ? eq.armas : [eq.weapon];
+  inv.equipped.armas = inv.equipped.armas.map((_, i) => {
+    const id = armas[i];
+    return existe(id) && ITEMS[id].type === 'weapon' && armas.indexOf(id) === i ? id : null;
+  });
+  inv.equipped.ativa = Number.isInteger(eq.armaAtiva) && eq.armaAtiva >= 0 && eq.armaAtiva < inv.equipped.armas.length ? eq.armaAtiva : 0;
   inv.equipped.left = existe(eq.left) ? eq.left : null;
   inv.equipped.rings = eq.rings.map((r) => (existe(r) ? r : null));
   // a armadura: cada lugar só aceita peça daquele lugar, e que esteja no inventário

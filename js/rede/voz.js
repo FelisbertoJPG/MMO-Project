@@ -50,7 +50,7 @@ const PADRAO = { modo: 'segurar', tecla: 'KeyV', volume: 0.8 };
 
 /** As teclas que o jogo já usa: não servem para falar. */
 const DO_JOGO = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyF', 'KeyQ', 'KeyR', 'KeyC', 'KeyE', 'KeyI', 'Tab',
-  'KeyT', 'KeyM', 'KeyO', 'Enter', 'NumpadEnter', 'Escape', 'KeyY', 'KeyN', 'KeyX', 'Digit1', 'Digit2', 'ArrowDown', 'F3']);
+  'KeyT', 'KeyM', 'KeyO', 'Enter', 'NumpadEnter', 'Escape', 'KeyY', 'KeyN', 'KeyX', 'Digit1', 'Digit2', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'F3']);
 /** A tecla virtual do botão "Falar" do celular (toque.js aperta, aqui se lê). */
 export const TECLA_TOQUE = 'VozToque';
 

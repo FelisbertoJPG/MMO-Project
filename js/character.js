@@ -80,6 +80,7 @@ export class CharacterModel {
     }
     const costas = this.slotCostas?.children[0];
     if (costas) this.equipCostas(costas);
+    if (this.guardadas?.length) this.equipGuardadas(this.guardadas);
   }
 
   duration(name) { return Assets.clips[name]?.duration ?? 1; }
@@ -150,6 +151,33 @@ export class CharacterModel {
     holder.add(obj);
     osso.add(holder);
     this.slotCostas = holder;
+  }
+
+  /**
+   * As armas GUARDADAS (T-040: o jogador anda com três — uma na mão, as outras assim): a mais
+   * comprida vai para as COSTAS, atravessada (o cabo atrás do ombro direito), e a outra para a
+   * CINTURA, do lado esquerdo (o cabo na frente do quadril, a lâmina descendo para trás). Uma só vai
+   * para as costas se for longa (> 1,3 m: o espadão), senão para a cintura. Com o escudo nas costas
+   * (arma de duas mãos na mão), a das costas fica por cima dele. Chame DEPOIS do `equipCostas`.
+   */
+  equipGuardadas(objs) {
+    for (const s of this.slotsGuardadas ?? []) s.parent?.remove(s);
+    this.slotsGuardadas = [];
+    this.guardadas = objs.filter(Boolean).sort((a, b) => (b.userData.length ?? 0) - (a.userData.length ?? 0));
+    const lugares = this.guardadas.length > 1 || (this.guardadas[0]?.userData.length ?? 0) > 1.3 ? ['costas', 'cintura'] : ['cintura'];
+    this.guardadas.forEach((obj, i) => {
+      const lugar = lugares[i], boneName = lugar === 'costas' ? 'spine_03' : 'pelvis';
+      const holder = new THREE.Group();
+      let osso = this.scene.getObjectByName(boneName);
+      holder.matrix.copy(guardadaMatrix(lugar, !!this.slotCostas));
+      if (this.guerreiro) ({ osso, matriz: holder.matrix } = this.guerreiro.pegada(boneName, holder.matrix));
+      holder.matrix.decompose(holder.position, holder.quaternion, holder.scale);
+      // (o machado tem a lâmina no outro plano: gira no cabo para deitar no corpo)
+      obj.rotation.set(0, 0, /axe/i.test(obj.userData.arma ?? '') ? Math.PI / 2 : 0);
+      holder.add(obj);
+      osso.add(holder);
+      this.slotsGuardadas.push(holder);
+    });
   }
 
   flash(on) {
@@ -620,6 +648,37 @@ function costasMatrix() {
       .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2)), new THREE.Vector3(1, 1, 1));
   costasCache = osso.matrixWorld.clone().invert().multiply(alvo);
   return costasCache;
+}
+
+// Matriz local da arma GUARDADA (T-040), na pose T, no osso dela (`spine_03` nas costas, `pelvis` na
+// cintura). A arma é feita (gear.js) com a lâmina para +Z, a origem no meio do cabo e a ESPESSURA da
+// lâmina em +Y: a base põe +Z ao longo da bainha e +Y para fora do corpo (a lâmina deita nele).
+// `sobreEscudo`: nas costas, mais para trás (o escudo já está lá).
+const guardadaCache = {};
+function guardadaMatrix(lugar, sobreEscudo) {
+  const chave = lugar + (sobreEscudo ? '+' : '');
+  if (guardadaCache[chave]) return guardadaCache[chave];
+  const src = Assets.baseScene;
+  src.updateMatrixWorld(true);
+  const esq = Math.sign(src.getObjectByName('hand_l').getWorldPosition(new THREE.Vector3()).x);   // o lado esquerdo do corpo (±x)
+  const osso = src.getObjectByName(lugar === 'costas' ? 'spine_03' : 'pelvis');
+  const p = osso.getWorldPosition(new THREE.Vector3());
+  let pos, dir, fora;
+  if (lugar === 'costas') {
+    // atravessada, 28° da vertical: o cabo atrás do ombro DIREITO, a ponta para o quadril esquerdo
+    pos = new THREE.Vector3(p.x - esq * 0.15, p.y + 0.3, p.z - (sobreEscudo ? 0.29 : 0.19));
+    dir = new THREE.Vector3(esq * Math.sin(0.49), -Math.cos(0.49), 0);
+    fora = new THREE.Vector3(0, 0, -1);
+  } else {
+    // no quadril ESQUERDO: o cabo na frente, a lâmina descendo para trás (45°) e um pouco para fora
+    pos = new THREE.Vector3(p.x + esq * 0.21, p.y + 0.02, p.z + 0.07);
+    dir = new THREE.Vector3(esq * 0.12, -0.7, -0.7).normalize();
+    fora = new THREE.Vector3(esq, 0, 0);
+  }
+  const y = fora.addScaledVector(dir, -fora.dot(dir)).normalize(), x = new THREE.Vector3().crossVectors(y, dir);
+  const alvo = new THREE.Matrix4().makeBasis(x, y, dir).setPosition(pos);
+  guardadaCache[chave] = osso.matrixWorld.clone().invert().multiply(alvo);
+  return guardadaCache[chave];
 }
 
 export function weaponMesh(kind) { const w = makeWeapon(kind); w.userData.arma = kind; return w; }

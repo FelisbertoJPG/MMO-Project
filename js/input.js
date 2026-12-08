@@ -22,7 +22,7 @@ export class Input {
     window.addEventListener('keydown', (e) => {
       // Digitando numa caixa de texto (login, mensagem): a tecla é do texto, não do jogo
       if (e.target instanceof Element && e.target.closest('input, textarea')) return;
-      if (['Tab', 'Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+      if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
       if (!this.down.has(e.code)) this.pressedSet.add(e.code);
       this.down.add(e.code);
     });

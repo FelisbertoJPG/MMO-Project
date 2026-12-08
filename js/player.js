@@ -125,10 +125,11 @@ export class Player {
   }
   /** As peças de armadura vestidas (as definições, de ITEMS). */
   get armaduras() { return LUGARES.map((l) => this.inv.equipped.armadura[l]).filter(Boolean).map((id) => ITEMS[id]); }
-  /** O peso carregado: as duas mãos (o escudo nas costas conta) e a armadura. */
+  /** O peso carregado: as três armas (as guardadas contam), a mão esquerda (o escudo nas costas conta) e a armadura. */
   get peso() {
     const eq = this.inv.equipped;
-    let p = (eq.weapon ? ITEMS[eq.weapon].peso ?? 0 : 0) + (eq.left ? ITEMS[eq.left].peso ?? 0 : 0);
+    let p = eq.left ? ITEMS[eq.left].peso ?? 0 : 0;
+    for (const id of eq.armas) if (id) p += ITEMS[id].peso ?? 0;
     for (const a of this.armaduras) p += a.peso;
     return Math.round(p * 10) / 10;
   }
@@ -313,6 +314,16 @@ export class Player {
     else if (this.left) { const s = shieldMesh(ITEMS[this.left].model); if (w.twoHanded) costas = s; else leftObj = s; }
     this.model.equip('l', leftObj);
     this.model.equipCostas(costas);
+    // AS ARMAS GUARDADAS (T-040): as das outras vagas, nas costas e na cintura (character.js
+    // `equipGuardadas`). Uma malha por arma, feita uma vez e reaproveitada a cada troca
+    this.bainhas ??= new Map();
+    const guardadas = this.inv.armasGuardadas.filter((id) => ITEMS[id].model).map((id) => {
+      if (!this.bainhas.has(id)) this.bainhas.set(id, weaponMesh(ITEMS[id].model));
+      return this.bainhas.get(id);
+    });
+    this.model.equipGuardadas(guardadas);
+    // (na primeira pessoa elas somem com o corpo: a do ombro entrava na vista)
+    for (const g of guardadas) g.traverse((o) => { if (o.isMesh) o.layers.set(this.corpoEscondido ? 31 : 0); });
     this.torchFlame.visible = this.left === 'torch';
     // a ARMADURA no corpo do guerreiro (o boneco antigo, do provador, não a mostra)
     if (this.model.guerreiro && this.model.guerreiro.armadura !== this.codigoDaArmadura) this.model.usarGuerreiro(this.codigoDaArmadura);
@@ -362,6 +373,17 @@ export class Player {
 
   bufferAction(a) { this.buffer = a; this.bufferT = 0.4; }
 
+  /**
+   * ← / → (a cruz, como no Elden Ring; no celular, o losango da direita): a arma da próxima vaga
+   * vai para a mão e a de agora para as costas ou a cintura. Só parado ou andando (`free`).
+   */
+  trocarArma(dir) {
+    if (this.dead || this.state !== 'free') return;
+    if (!this.inv.trocarArma(dir)) return;
+    this.refreshEquipment();
+    this.game.sfx.sacarArma();
+  }
+
   toggleTorch() {
     const inv = this.inv;
     if (!inv.count('torch')) return false;
@@ -398,6 +420,8 @@ export class Player {
     if (inp.pressed('KeyQ') || inp.mousePressed(1)) this.toggleLock();
     if (this.lockTarget && (this.lockTarget.dead || !this.lockTarget.active || flatDist(this.lockTarget.pos, this.pos) > 24)) this.lockTarget = null;
     if (inp.pressed('KeyT') && !this.dead) this.toggleTorch();
+    if (inp.pressed('ArrowRight')) this.trocarArma(1);
+    if (inp.pressed('ArrowLeft')) this.trocarArma(-1);
 
     // Espaço: toque = rolar, segurar = correr
     // "Armado" no keydown: um toque rápido (apertar e soltar no mesmo frame) também rola
@@ -904,8 +928,9 @@ export class Player {
   rumo(dir) { return this.primeiraPessoa ? this.camYaw : dir ? Math.atan2(dir.x, dir.z) : this.facing; }
 
   /**
-   * A PRIMEIRA PESSOA esconde o CORPO da câmera e deixa as armas (o que está nas mãos e nas
-   * costas). Por `layers` (o jogo mexe no `visible` das peças); some também a sombra dele.
+   * A PRIMEIRA PESSOA esconde o CORPO da câmera e deixa as armas (o que está nas mãos e o escudo
+   * nas costas). Por `layers` (o jogo mexe no `visible` das peças); some também a sombra dele. As
+   * armas GUARDADAS somem com o corpo (`refreshEquipment` as acerta a cada troca).
    */
   esconderCorpo(sim) {
     if (!sim && !this.corpoEscondido) return;

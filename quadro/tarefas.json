@@ -1,5 +1,5 @@
 {
-  "proximo": 40,
+  "proximo": 41,
   "tarefas": [
     {
       "id": "T-001",
@@ -624,6 +624,24 @@
         "tela inteira com as classes da criação (.cp-*): categorias com Q/E, grade com casas vazias e o item escolhido à esquerda; vagas do equipamento (armadura | mãos e anéis), cinto e atributos no meio; o personagem no palco da criação à direita (arrastar gira)",
         "palco no meio do jogo: HUD, retrato e clarão escondidos; sombras redesenhadas ao fechar; folhas aquecidas no preaquecer; morrer fecha o inventário",
         "conferido só a sintaxe (node --check) e o equilíbrio do HTML/CSS; NÃO conferido no jogo rodando (tela, celular, primeira pessoa, isométrica)"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-08"
+    },
+    {
+      "id": "T-040",
+      "titulo": "Três armas: três vagas no inventário, as setas trocam, as guardadas nas costas e na cintura",
+      "pedido": "vamos fazer o player poder carregar 3 armas simultaneas, ai no inventario ele pode ter 3 slots pra arma, onde pode apertar o direcional pra intercalar. O player vai aparecer carregando as 3 armas, sendo uma nas costas, uma na cintura e a outra na mão",
+      "area": "nucleo-do-jogo",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-08",
+      "notas": [
+        "a sessão faz, lendo a base (o dono já escolheu assim nesta conversa)",
+        "equipped.armas (3 vagas) + ativa; equipped.weapon virou a vaga ativa (getter/setter): o resto do jogo segue igual",
+        "← / → trocam (Player.trocarArma, só em free; no celular, o losango da direita); o peso soma as três; save com armas/armaAtiva (save antigo: a arma vai para a 1ª vaga)",
+        "as guardadas no corpo: a mais comprida nas costas (spine_03, atravessada), a outra na cintura (pelvis, quadril esquerdo); na rede viaja w e o remoto as desenha",
+        "conferido: node --check, a lógica das vagas no Node e o npm test (36 ok); NÃO conferido no jogo rodando (as posições nas costas e na cintura foram feitas pela conta)"
       ],
       "atalho": false,
       "fechada": "2026-12-08"

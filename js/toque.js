@@ -13,7 +13,8 @@
  *     segurar corre —, Defender, Mira, Usar) e o "E" quando há o que interagir;
  *   • em cima, ao lado das almas: menu, inventário, grupo (sala), chat, escrever;
  *   • a cruz dos itens também se toca: embaixo troca o item, à esquerda acende
- *     ou guarda a tocha (por isso esses dois não têm botão próprio).
+ *     ou guarda a tocha, à direita troca a arma (a próxima das três vagas; por
+ *     isso esses três não têm botão próprio).
  *
  * **Tela deitada**: no primeiro toque o jogo pede tela cheia e trava na
  * horizontal (`screen.orientation.lock`, que só existe com tela cheia — o
@@ -107,6 +108,7 @@ export class ControlesToque {
     // a cruz dos itens e o aviso "E ..." também se tocam
     this.tocavel(document.getElementById('slot-quick'), 'KeyC');
     this.tocavel(document.getElementById('slot-left'), 'KeyT');
+    this.tocavel(document.getElementById('slot-weapon'), 'ArrowRight');   // a próxima das três armas (T-040)
     this.tocavel(document.getElementById('prompt'), 'KeyE');
     // qualquer toque deita a tela (precisa ser num gesto do dedo). Também no SOLTAR: com o
     // dedo, só o `pointerup` conta como gesto para o navegador — o `pointerdown` sozinho não

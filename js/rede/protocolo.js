@@ -61,6 +61,7 @@ export function instantaneo(player, id) {
     t: a ? r2(a.time) : 0,
     d: inv.equipped.weapon ?? null,
     e: inv.equipped.left ?? null,
+    w: inv.armasGuardadas,   // as armas GUARDADAS (T-040): os outros as desenham nas costas e na cintura
     st: player.state,
     h: r2(Math.max(0, player.hp / player.maxHp)),   // a barra do oponente no duelo
     c: corpoDe(m),   // o corpo (guerreiro.js): os outros desenham o mesmo
@@ -90,6 +91,7 @@ export function limparInstantaneo(c, { limites = null, meuId = null } = {}) {
   return {
     id, x: c.x, y: c.y, z: c.z, g: c.g, a: clip, s: c.s, t: c.t,
     d: item(c.d, ['weapon']), e: item(c.e, ['shield', 'torch']),
+    w: Array.isArray(c.w) ? c.w.slice(0, 2).map((v) => item(v, ['weapon'])).filter(Boolean) : [],   // opcional: as guardadas
     st: typeof c.st === 'string' && c.st.length <= 24 ? c.st : 'free',
     h: Number.isFinite(c.h) ? Math.min(1, Math.max(0, c.h)) : null,   // opcional
     c: corpoValido(c.c) ? c.c : 'antigo',   // opcional: sem ele (rastro antigo), o boneco antigo; senão o código da armadura

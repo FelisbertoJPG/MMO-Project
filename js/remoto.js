@@ -159,7 +159,7 @@ export class JogadorRemoto {
     if (atual.a && atual.a !== this.model.currentName) {
       this.model.play(atual.a, { loop: loopa(atual.a), speed: atual.s || 1, fade: 0.15, from: atual.t ?? 0 });
     }
-    if (atual.d !== this.maos.d || atual.e !== this.maos.e) this.equipar(atual.d, atual.e);
+    if (atual.d !== this.maos.d || atual.e !== this.maos.e || String(atual.w ?? '') !== String(this.maos.w ?? '')) this.equipar(atual.d, atual.e, atual.w);
     this.model.duasMaos = !!ITEMS[this.maos.d]?.twoHanded && this.maos.e !== 'torch' && !MAO_OCUPADA.includes(this.state);
     if (atual.h != null) this.hpFrac = atual.h;
     if (atual.c && atual.c !== this.corpo) this.vestir(atual.c);
@@ -173,8 +173,8 @@ export class JogadorRemoto {
     this.aplicarAparencia();
   }
 
-  equipar(d, e) {
-    this.maos = { d, e };
+  equipar(d, e, w = []) {
+    this.maos = { d, e, w };
     const arma = d && ITEMS[d]?.model ? weaponMesh(ITEMS[d].model) : null;
     this.model.equip('r', arma);
     let esq = null, costas = null;
@@ -182,6 +182,8 @@ export class JogadorRemoto {
     else if (e && ITEMS[e]?.model) { const s = shieldMesh(ITEMS[e].model); if (ITEMS[d]?.twoHanded) costas = s; else esq = s; }
     this.model.equip('l', esq);
     this.model.equipCostas(costas);
+    // as armas GUARDADAS dele (T-040), nas costas e na cintura (depois do escudo das costas)
+    this.model.equipGuardadas(w.filter((id) => ITEMS[id]?.model).map((id) => weaponMesh(ITEMS[id].model)));
     this.aplicarAparencia();
   }
 
