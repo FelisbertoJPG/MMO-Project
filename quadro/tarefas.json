@@ -1,5 +1,5 @@
 {
-  "proximo": 44,
+  "proximo": 45,
   "tarefas": [
     {
       "id": "T-001",
@@ -689,6 +689,23 @@
         "quadro/mapa.html (+ mapa.js, mapa-geo.js): o mapa de verdade desenhado dos dados do jogo (grade, relevo, água, decoração, fogueiras, chefes) e por cima as áreas numeradas, as ligações (com os lados: norte, sul…) e as marcas por letra",
         "quadro/mapa-conceito.json: o que o dono edita e o agente lê, em [linha, coluna]; a semente = as 15 áreas de hoje e 16 ligações. Grava sozinha pela rota POST /__mapa-conceito do server.js (só localhost, sem HOSPEDAR); no Pages, só leitura + Baixar JSON",
         "Conferido: as contas e a ida e volta do arquivo no Node; a página num DOM falso (criar, mover, renumerar, gravar, desfazer, o vigia do arquivo). Não conferido no navegador de verdade"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-08"
+    },
+    {
+      "id": "T-044",
+      "titulo": "O mapa conceitual acompanha o mundo; a margarida não é moinho",
+      "pedido": "agora sempre quando atualizar o mundo, o mapa tem q atualizar junto. Um detalhe, pq fala q tem varios moinhos no mapa?",
+      "area": "mapa-e-cenario",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-08",
+      "notas": [
+        "os \"vários moinhos\": a página chamava de moinho toda peça com \"windmill\" no nome, e a flor gi-WindmillDaisy02 (margarida, 125 no mapa) entrava junto; agora só o building_windmill_red (1)",
+        "o desenho de baixo acompanha o mundo sozinho: no localhost a página relê mapa.json, decor.json, mapa-logico.js e nascimentos.js ao voltar à aba e a cada 10 s, e redesenha sem recarregar",
+        "as áreas não mudam sozinhas (são do dono): o chão do jogo sem área fica vermelho e aparece em \"O jogo × as áreas\"; node ferramentas/mapa-conceito/conferir.mjs diz o mesmo para o agente. Regra no CLAUDE.md: mexeu no chão do mundo, o mapa-conceito.json vai no mesmo commit",
+        "Conferido: a conferência no Node (hoje \"batem\"; chão novo, área planejada com chão e área fora do lugar simulados) e a página num DOM falso (1 moinho, o mundo mudando, o clique no aviso, JSON pela metade). Não conferido no navegador de verdade"
       ],
       "atalho": false,
       "fechada": "2026-12-08"

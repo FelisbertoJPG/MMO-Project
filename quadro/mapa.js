@@ -1,7 +1,9 @@
 // O MAPA CONCEITUAL do mundo (quadro/mapa.html, T-043).
 // EMBAIXO, o mapa DE VERDADE, desenhado dos dados do jogo: a grade, o relevo, as águas e as zonas
 // (assets/mapa.json), as árvores, as pedras e as construções (assets/decor.json), as fogueiras e
-// os chefes (o código: mapa-logico.js, inimigos/nascimentos.js). Ele muda sozinho quando o mundo muda.
+// os chefes (o código: mapa-logico.js, inimigos/nascimentos.js). Ele muda sozinho quando o mundo muda:
+// no localhost a página relê essas fontes (vigiarMundo) e redesenha sem recarregar. As ÁREAS não mudam
+// sozinhas: a conferência (geo.conferirMundo) pinta de vermelho o chão do jogo sem área e avisa no painel.
 // EM CIMA, o que o dono edita e o agente lê: as ÁREAS numeradas, as LIGAÇÕES entre elas e as
 // MARCAS, gravadas em quadro/mapa-conceito.json pela rota /__mapa-conceito do server.js (só no
 // localhost). As coordenadas são [linha, coluna] do mapa (ver mapa-geo.js); no SVG, x = coluna e
@@ -9,6 +11,9 @@
 import { CELL, S as ESCALA, FOGUEIRAS_DO_MAPA, lugaresDasFogueiras } from '../js/mapa-logico.js';
 import { CHEFES, ESQUELETOS, BICHOS } from '../js/inimigos/nascimentos.js';
 import * as geo from './mapa-geo.js';
+
+/** O código do jogo que o desenho usa (as fogueiras, os chefes, os bichos): o vigia do mundo o relê se o arquivo mudar. */
+const COD = { FOGUEIRAS_DO_MAPA, lugaresDasFogueiras, CHEFES, ESQUELETOS, BICHOS };
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,7 +31,7 @@ const NOME_DO_CHEFE = { carrasco: 'O Carrasco', wyrm: 'Wyrm das Cinzas', mycohyd
 const CAMADAS = [
   ['relevo', 'Relevo', true], ['decor', 'Árvores, pedras, construções', true], ['grade', 'Grade', true],
   ['pontos', 'Fogueiras, chefes, início', true], ['bichos', 'Bichos e esqueletos', false],
-  ['areas', 'Áreas', true], ['ligacoes', 'Ligações', true], ['marcas', 'Marcas', true],
+  ['areas', 'Áreas', true], ['soltas', 'Chão do jogo sem área (vermelho)', true], ['ligacoes', 'Ligações', true], ['marcas', 'Marcas', true],
 ];
 
 const svg = $('mapa'), mundo = $('mundo'), camadasG = $('camadas');
@@ -41,6 +46,7 @@ const E = {
   previa: null,         // o retângulo sendo arrastado: [p0, p1]
   vista: { c: 0, l: 0, k: 8 },   // [coluna, linha] do canto de cima à esquerda da tela; k = pixels por célula
   mouse: null,          // [l, c] sob o cursor (encaixado; livre com Shift)
+  conferencia: null,    // o mundo × as áreas (geo.conferirMundo): o chão sem área, as planejadas com chão…
   camadas: Object.fromEntries(CAMADAS.map(([k, , v]) => [k, v])),
 };
 try { Object.assign(E.camadas, JSON.parse(localStorage.getItem('mapa-conceito:camadas') ?? '{}')); } catch { /* sem preferências */ }
@@ -65,7 +71,7 @@ function usarDados({ dados, leiame }, texto) {
   E.dados = dados; E.leiame = leiame;
   G.noDisco = texto; G.sujo = false; G.conflito = false;
   if (E.sel && !objSel()) E.sel = null;
-  desenhar(); listas(); painelSel(); botoes();
+  conferir(); desenhar(); listas(); painelSel(); botoes();
 }
 const textoDoArquivo = () => geo.jsonBonito(geo.paraArquivo(E.dados, E.leiame)) + '\n';
 
@@ -183,7 +189,7 @@ const refazer = () => voltar(pilha.refazer, pilha.desfazer);
 function mudou({ painel = true } = {}) {
   G.sujo = true; G.edicao++;
   agendarGravacao();
-  desenhar(); listas(); if (painel) painelSel(); botoes();
+  conferir(); desenhar(); listas(); if (painel) painelSel(); botoes();
 }
 function botoes() {
   $('b-desfazer').disabled = !pilha.desfazer.length;
@@ -191,13 +197,56 @@ function botoes() {
   $('b-gravar').disabled = !LOCAL;
 }
 
-// ---------- o mapa do jogo (embaixo) ----------
+// ---------- o mundo mudou? a página acompanha (o dono: "sempre quando atualizar o mundo, o mapa tem que atualizar junto") ----------
 
-async function lerJson(url) {
-  const r = await fetch(url, { cache: 'no-store' });
-  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  return r.json();
+/** As fontes do desenho de baixo; `lido` = o texto de cada uma na última montagem. */
+const FONTES = {
+  mapa: { url: '../assets/mapa.json', nome: 'o mapa' },
+  decor: { url: '../assets/decor.json', nome: 'a decoração' },
+  logico: { url: '../js/mapa-logico.js', nome: 'as fogueiras' },
+  nascimentos: { url: '../js/inimigos/nascimentos.js', nome: 'os chefes e os bichos' },
+};
+const lido = {};
+let vigiandoMundo = false;
+async function lerFontes() {
+  const ks = Object.keys(FONTES);
+  const ts = await Promise.all(ks.map((k) => fetch(`${FONTES[k].url}?t=${Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : null)).catch(() => null)));
+  return Object.fromEntries(ks.map((k, i) => [k, ts[i]]));
 }
+/** Relê as fontes; se alguma mudou, remonta o desenho de baixo (a vista, a seleção e o que se edita ficam). */
+async function vigiarMundo() {
+  if (!LOCAL || !E.jogo || vigiandoMundo) return;
+  vigiandoMundo = true;
+  try {
+    const novo = await lerFontes();
+    const mudaram = Object.keys(FONTES).filter((k) => novo[k] !== null && novo[k] !== lido[k]);
+    if (!mudaram.length) return;
+    let mapa, decor;
+    // um JSON pela metade (o editor gravando) fica para a próxima volta
+    try { mapa = JSON.parse(novo.mapa ?? lido.mapa); decor = JSON.parse(novo.decor ?? lido.decor); } catch { return; }
+    const v = Date.now();
+    if (mudaram.includes('logico')) {
+      const m = await import(`../js/mapa-logico.js?v=${v}`);
+      Object.assign(COD, { FOGUEIRAS_DO_MAPA: m.FOGUEIRAS_DO_MAPA, lugaresDasFogueiras: m.lugaresDasFogueiras });
+    }
+    if (mudaram.includes('nascimentos')) {
+      const m = await import(`../js/inimigos/nascimentos.js?v=${v}`);
+      Object.assign(COD, { CHEFES: m.CHEFES, ESQUELETOS: m.ESQUELETOS, BICHOS: m.BICHOS });
+    }
+    E.jogo = montarJogo(mapa, decor);
+    for (const k of mudaram) lido[k] = novo[k];
+    montarChao(); montarDecor(); montarParedes();
+    conferir(); desenhar(); listas();
+    if (!$('selecao').contains(document.activeElement)) painelSel();
+    G.nota = `o mundo mudou (${mudaram.map((k) => FONTES[k].nome).join(', ')}): redesenhado às ${new Date().toLocaleTimeString('pt-BR')}`;
+    estado();
+  } catch (e) {
+    // um .js com erro no meio da edição: fica o desenho de antes, e a próxima volta tenta de novo
+    console.warn('mapa conceitual: não deu para reler o mundo', e);
+  } finally { vigiandoMundo = false; }
+}
+
+// ---------- o mapa do jogo (embaixo) ----------
 
 function montarJogo(mapa, decor) {
   const ativo = mapa.ativo, grade = mapa.mapas?.[ativo];
@@ -209,12 +258,12 @@ function montarJogo(mapa, decor) {
   };
   J.ch = (l, c) => J.grade[l]?.[c];
   // as fogueiras (o lugar da tag do mapa, ou o do código), o início, os chefes
-  J.fogueiras = lugaresDasFogueiras(J.marcos).filter((f) => f.x >= 0 && f.z >= 0).map((f) => ({
-    l: f.z / CELL, c: f.x / CELL, nome: FOGUEIRAS_DO_MAPA.find((g) => g.id === f.id)?.nome ?? f.id, nasce: J.marcos.nascer === f.id,
+  J.fogueiras = COD.lugaresDasFogueiras(J.marcos).filter((f) => f.x >= 0 && f.z >= 0).map((f) => ({
+    l: f.z / CELL, c: f.x / CELL, nome: COD.FOGUEIRAS_DO_MAPA.find((g) => g.id === f.id)?.nome ?? f.id, nasce: J.marcos.nascer === f.id,
   }));
   J.inicio = Array.isArray(J.marcos.inicio) ? J.marcos.inicio : null;
   J.chefes = [];
-  for (const [id, ch] of Object.entries(CHEFES)) {
+  for (const [id, ch] of Object.entries(COD.CHEFES)) {
     if (id === 'wyrm') {
       const ninho = ninhoDoWyrm(J);
       if (ninho) J.chefes.push({ l: ninho[0], c: ninho[1], nome: `Chefe: ${NOME_DO_CHEFE.wyrm} (o ninho)` });
@@ -223,8 +272,8 @@ function montarJogo(mapa, decor) {
     J.chefes.push({ l: ch.z / CELL, c: ch.x / CELL, nome: `Chefe: ${NOME_DO_CHEFE[id] ?? id}` });
   }
   const lugar = (n) => ({ l: n.r + ((n.dz ?? 0) * ESCALA) / CELL, c: n.c + ((n.dx ?? 0) * ESCALA) / CELL, tipo: n.tipo });
-  J.esqueletos = ESQUELETOS.map(lugar);
-  J.bichos = BICHOS.filter((b) => J.ch(b.r, b.c) === 'f').map(lugar);
+  J.esqueletos = COD.ESQUELETOS.map(lugar);
+  J.bichos = COD.BICHOS.filter((b) => J.ch(b.r, b.c) === 'f').map(lugar);
   return J;
 }
 
@@ -346,7 +395,7 @@ function tipoDaPeca(nome) {
   if (/Rock|rubble/.test(nome)) return 'pedra';
   if (/Bush/.test(nome)) return 'arbusto';
   if (/^gi-Wheat/.test(nome)) return 'trigo';
-  if (/windmill/i.test(nome)) return 'moinho';
+  if (/^building_windmill/.test(nome)) return 'moinho';   // a gi-WindmillDaisy02 é uma FLOR (margarida), não moinho
   if (/^tent/.test(nome)) return 'tenda';
   if (/^(floor_tile|floor_dirt)/.test(nome)) return 'piso';
   if (/^(wall|pillar|column|barrier)/.test(nome)) return 'ruina';
@@ -598,6 +647,11 @@ function desenhar() {
         + '</g>';
     }
   }
+  if (E.camadas.soltas && E.conferencia?.soltas.length) {
+    let d = '';
+    for (const g of E.conferencia.soltas) for (const [l, c] of g.celulas) d += `M${c - 0.5} ${l - 0.5}h1v1h-1z`;
+    fundo += `<path d="${d}" fill="#ff2d20" fill-opacity=".42" stroke="#ff2d20" stroke-width="${fmt(u(1))}" pointer-events="none"/>`;
+  }
   if (E.camadas.ligacoes) {
     for (const lg of E.dados.ligacoes) {
       const s = sel?.tipo === 'lig' && sel.id === lg.id, p = pts(lg.pontos), n = lg.pontos.length, cor = s ? '#ffd54a' : '#f3e3a0';
@@ -643,6 +697,20 @@ function listas() {
   $('lista-marcas').innerHTML = d.marcas.map((m) => `<li data-ir="marca:${m.id}"${marca('marca', m.id)}><span class="bola marca">${m.id}</span><span>${esc(resumo(m.texto, 70) || 'sem texto')}</span></li>`).join('')
     || '<li class="vazia">nenhuma</li>';
   if (document.activeElement !== $('notas')) $('notas').value = d.notas;
+  listaDaConferencia();
+}
+
+/** O mundo × as áreas: refeita a cada mudança dos dados e a cada mudança do mundo. */
+function conferir() {
+  E.conferencia = E.jogo ? geo.conferirMundo(E.jogo.grade, E.dados) : null;
+}
+function listaDaConferencia() {
+  const el = $('lista-conferencia');
+  if (!el) return;
+  if (!E.conferencia) { el.innerHTML = ''; return; }
+  const frases = geo.frasesDaConferencia(E.conferencia, E.dados.areas);
+  el.innerHTML = frases.map((f) => `<li class="conf-aviso" ${f.caixa ? `data-caixa="${f.caixa.join(',')}"` : `data-ir="area:${f.n}"`}><span class="bola conf">!</span><span>${esc(f.texto)}</span></li>`).join('')
+    || '<li class="conf-ok">✔ batem: todo chão do jogo está numa área ou numa ligação.</li>';
 }
 
 function painelSel() {
@@ -925,8 +993,9 @@ window.addEventListener('keydown', (ev) => {
 window.addEventListener('keyup', (ev) => { if (ev.code === 'Space') { espaco = false; svg.classList.remove('mao'); } });
 window.addEventListener('resize', () => { if (E.jogo) { reguas(); escala(); } });
 window.addEventListener('beforeunload', (ev) => { if (G.sujo) { ev.preventDefault(); ev.returnValue = ''; } });
-window.addEventListener('focus', vigiarArquivo);
+window.addEventListener('focus', () => { vigiarArquivo(); vigiarMundo(); });
 setInterval(() => { if (!document.hidden) vigiarArquivo(); }, 4000);
+setInterval(() => { if (!document.hidden) vigiarMundo(); }, 10000);
 
 // o painel: campos de texto mudam ao digitar; número, listas e botões ao confirmar
 $('selecao').addEventListener('input', (ev) => {
@@ -952,8 +1021,10 @@ $('selecao').addEventListener('click', (ev) => {
   else if (acao === 'centrar') centrar(o);
   else if (acao === 'inverter') { antes(); o.pontos.reverse(); [o.de, o.para] = [o.para, o.de]; mudou(); }
 });
-for (const id of ['lista-areas', 'lista-ligacoes', 'lista-marcas']) {
+for (const id of ['lista-areas', 'lista-ligacoes', 'lista-marcas', 'lista-conferencia']) {
   $(id).addEventListener('click', (ev) => {
+    const cx = ev.target.closest('[data-caixa]')?.dataset.caixa;
+    if (cx) { verCaixa(cx.split(',').map(Number), 80, false); return; }
     const ir = ev.target.closest('[data-ir]')?.dataset.ir;
     if (!ir) return;
     const [tipo, v] = ir.split(':');
@@ -991,8 +1062,12 @@ async function iniciar() {
   $('camadas-opcoes').innerHTML = CAMADAS.map(([k, nome]) => `<label><input type="checkbox" data-camada="${k}"${E.camadas[k] ? ' checked' : ''}> ${nome}</label>`).join('');
   ferramenta('mover'); botoes(); estado(); painelSel();
   try {
-    const [mapa, decor] = await Promise.all([lerJson('../assets/mapa.json'), lerJson('../assets/decor.json').catch(() => ({ itens: [] }))]);
-    E.jogo = montarJogo(mapa, decor);
+    const t = await lerFontes();
+    if (t.mapa === null) throw new Error('../assets/mapa.json não abriu');
+    Object.assign(lido, t);
+    let decor = { itens: [] };
+    try { decor = JSON.parse(t.decor); } catch { /* sem a decoração, o mapa sai sem árvores */ }
+    E.jogo = montarJogo(JSON.parse(t.mapa), decor);
   } catch (e) {
     $('carregando').textContent = `Não deu para ler o mapa do jogo: ${e.message}`;
     return;

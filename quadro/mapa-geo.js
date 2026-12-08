@@ -110,6 +110,99 @@ export const proximoNumero = (areas) => areas.reduce((m, a) => Math.max(m, a.n),
 /** O próximo id de ligação (L + depois do maior). */
 export const proximaLigacao = (ligs) => 'L' + (ligs.reduce((m, l) => Math.max(m, Number(String(l.id).slice(1)) || 0), 0) + 1);
 
+/** A distância do ponto p ao segmento a–b, em células. */
+function aoSegmento([y, x], [y1, x1], [y2, x2]) {
+  const dy = y2 - y1, dx = x2 - x1, t2 = dy * dy + dx * dx;
+  const t = t2 ? Math.max(0, Math.min(1, ((y - y1) * dy + (x - x1) * dx) / t2)) : 0;
+  return Math.hypot(y - (y1 + t * dy), x - (x1 + t * dx));
+}
+
+/**
+ * O MUNDO × O MAPA CONCEITUAL, o que tem de andar junto (o dono, 08/12/2026: "sempre quando
+ * atualizar o mundo, o mapa tem que atualizar junto"). `grade` = as linhas da variante ativa do
+ * assets/mapa.json ('#' = rocha); `d` = os dados do mapa conceitual. Devolve:
+ *  - soltas: os lugares do jogo SEM ÁREA — células abertas fora de toda área e longe de toda
+ *    ligação (um corredor coberto por uma ligação conta como coberto), em grupos de vizinhas:
+ *    { celulas: [[l, c]…], caixa: [l0, c0, l1, c1], vizinhas: [{ n, lado }] } (as áreas a até 2 células; lado = de que lado
+ *    da área vizinha o lugar fica);
+ *  - planejadasComChao: as áreas 'planejada' onde o jogo já tem chão que nenhuma área 'existe'
+ *    cobre (virou 'existe'?): { n, celulas };
+ *  - existeSemChao: os números das áreas 'existe' sem nenhuma célula aberta do jogo dentro.
+ */
+export function conferirMundo(grade, d) {
+  const areas = d.areas.filter((a) => a.pontos.length >= 3);
+  const ligs = d.ligacoes.filter((g) => g.pontos.length >= 2);
+  const caixas = new Map(areas.map((a) => [a, caixa(a.pontos)]));
+  const em = (p, a) => {
+    const [l0, c0, l1, c1] = caixas.get(a);
+    return p[0] >= l0 && p[0] <= l1 && p[1] >= c0 && p[1] <= c1 && dentro(p, a.pontos);
+  };
+  const naLigacao = (p) => ligs.some((g) => g.pontos.some((q, i) => i > 0 && aoSegmento(p, g.pontos[i - 1], q) <= 0.75));
+  const existe = areas.filter((a) => a.estado !== 'planejada'), planejadas = areas.filter((a) => a.estado === 'planejada');
+  const chao = new Map(), comChao = new Map(), soltas = new Map();
+  grade.forEach((linha, l) => {
+    for (let c = 0; c < linha.length; c++) {
+      if (linha[c] === '#') continue;
+      const p = [l, c];
+      let coberta = false;
+      for (const a of existe) if (em(p, a)) { coberta = true; chao.set(a.n, (chao.get(a.n) ?? 0) + 1); }
+      if (coberta) continue;
+      let planejada = false;
+      for (const a of planejadas) if (em(p, a)) { planejada = true; comChao.set(a.n, (comChao.get(a.n) ?? 0) + 1); }
+      if (!planejada && !naLigacao(p)) soltas.set(`${l},${c}`, p);
+    }
+  });
+  // as soltas em grupos de vizinhas (pelos 4 lados), o maior primeiro
+  const grupos = [], visto = new Set();
+  for (const [k, p0] of soltas) {
+    if (visto.has(k)) continue;
+    visto.add(k);
+    const celulas = [], fila = [p0];
+    while (fila.length) {
+      const p = fila.pop();
+      celulas.push(p);
+      for (const [dl, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const kk = `${p[0] + dl},${p[1] + dc}`;
+        if (soltas.has(kk) && !visto.has(kk)) { visto.add(kk); fila.push(soltas.get(kk)); }
+      }
+    }
+    celulas.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cx = caixa(celulas), meio = [(cx[0] + cx[2]) / 2, (cx[1] + cx[3]) / 2];
+    const perto = new Set();
+    for (const [l, c] of celulas) {
+      for (let dl = -2; dl <= 2; dl++) for (let dc = -2; dc <= 2; dc++) {
+        if (!dl && !dc) continue;
+        for (const a of areas) if (em([l + dl, c + dc], a)) perto.add(a);
+      }
+    }
+    const vizinhas = [...perto].sort((a, b) => a.n - b.n).map((a) => ({ n: a.n, lado: lado(meio, a.pontos) }));
+    grupos.push({ celulas, caixa: cx, vizinhas });
+  }
+  grupos.sort((a, b) => b.celulas.length - a.celulas.length);
+  return {
+    soltas: grupos,
+    planejadasComChao: [...comChao].sort((a, b) => a[0] - b[0]).map(([n, celulas]) => ({ n, celulas })),
+    existeSemChao: existe.filter((a) => !chao.has(a.n)).map((a) => a.n).sort((a, b) => a - b),
+  };
+}
+
+/** O que a conferência achou, em frases (a página e o ferramentas/mapa-conceito/conferir.mjs). */
+export function frasesDaConferencia(r, areas) {
+  const nome = (n) => { const a = areas.find((x) => x.n === n); return a?.nome ? `${n} (${a.nome})` : String(n); };
+  const out = [];
+  for (const g of r.soltas) {
+    const [l0, c0, l1, c1] = g.caixa, q = g.celulas.length;
+    const onde = `linhas ${l0}${l1 > l0 ? `–${l1}` : ''}, colunas ${c0}${c1 > c0 ? `–${c1}` : ''}`;
+    const viz = g.vizinhas.length ? `; fica ${g.vizinhas.map((v) => (v.lado === 'meio' ? `dentro da área ${nome(v.n)}` : `${/^(leste|oeste)$/.test(v.lado) ? 'a' : 'ao'} ${v.lado} da área ${nome(v.n)}`)).join(', ')}` : '';
+    out.push({ tipo: 'solta', caixa: g.caixa, texto: `Chão do jogo sem área: ${q} célula${q > 1 ? 's' : ''} (${onde})${viz}.` });
+  }
+  for (const p of r.planejadasComChao) {
+    out.push({ tipo: 'planejada', n: p.n, texto: `A área ${nome(p.n)} está "planejada", mas o jogo já tem ${p.celulas} célula${p.celulas > 1 ? 's' : ''} de chão nela: virou "existe"?` });
+  }
+  for (const n of r.existeSemChao) out.push({ tipo: 'sem-chao', n, texto: `A área ${nome(n)} está "existe", mas não tem chão do jogo dentro (o mundo mudou ou ela saiu do lugar?).` });
+  return out;
+}
+
 const numero = (v) => typeof v === 'number' && Number.isFinite(v);
 const ponto = (p) => Array.isArray(p) && p.length === 2 && p.every(numero);
 const texto = (v, max = 4000) => (typeof v === 'string' ? v.slice(0, max) : '');

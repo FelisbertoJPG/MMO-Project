@@ -90,6 +90,10 @@
   .bola.marca { background: #c8443c; }
   .bola.lig { background: #6b5a2a; }
   .vazia { color: var(--fraco); font-size: 12px; }
+  .bola.conf { background: var(--erro); }
+  ul.lista li.conf-aviso { color: var(--erro); font-size: 12px; }
+  ul.lista li.conf-ok { color: var(--ok); font-size: 12px; cursor: default; }
+  ul.lista li.conf-ok:hover { background: none; }
   details { margin-top: 14px; }
   summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--fraco); }
   .camadas label { display: inline-flex; gap: 4px; align-items: center; margin: 3px 10px 3px 0; }
@@ -139,6 +143,8 @@
   </div>
   <aside>
     <div id="selecao"></div>
+    <h2 title="O chão que existe no jogo comparado com as áreas: refeito a cada mudança do mundo e das áreas">O jogo × as áreas</h2>
+    <ul class="lista" id="lista-conferencia"></ul>
     <h2>Áreas</h2>
     <ul class="lista" id="lista-areas"></ul>
     <h2>Ligações</h2>
@@ -157,6 +163,7 @@
         <li><b>Ver</b>: arraste no vazio (ou com o botão do meio, o direito, ou <kbd>Espaço</kbd>) para mover; a roda do mouse dá zoom.</li>
         <li><b>Área</b> <kbd>A</kbd>: clique os cantos e feche clicando no 1º ponto, clicando de novo no último ou com <kbd>Enter</kbd>. Ou arraste para fazer um retângulo. Nasce "planejada".</li>
         <li><b>Ligação</b> <kbd>L</kbd>: clique o caminho de uma área até a outra e termine clicando de novo no último ponto ou com <kbd>Enter</kbd>. A página descobre as duas áreas e os lados (norte, sul…).</li>
+        <li><b>O mundo mudou</b>: o desenho de baixo (o chão, as árvores, as fogueiras, os chefes) se refaz sozinho no localhost. As áreas não: o chão do jogo que ficou sem área aparece em <b style="color:var(--erro)">vermelho</b> e no quadro "O jogo × as áreas" (clique para ir até ele).</li>
         <li><b>Marca</b> <kbd>M</kbd>: clique onde quer; ela ganha uma letra (A, B…) e o texto vai no painel.</li>
         <li><b>Editar</b> <kbd>V</kbd>: clique para selecionar e arraste para mover. Na área ou na ligação selecionada: arraste os quadrados (os cantos); arraste as bolinhas do meio para criar um canto; clique com o botão direito num canto para apagá-lo.</li>
         <li>Os pontos encaixam de meia em meia célula; segure <kbd>Shift</kbd> para soltar.</li>
