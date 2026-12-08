@@ -665,8 +665,9 @@ function guardadaMatrix(lugar, sobreEscudo) {
   const p = osso.getWorldPosition(new THREE.Vector3());
   let pos, dir, fora;
   if (lugar === 'costas') {
-    // atravessada, 28° da vertical: o cabo atrás do ombro DIREITO, a ponta para o quadril esquerdo
-    pos = new THREE.Vector3(p.x - esq * 0.15, p.y + 0.3, p.z - (sobreEscudo ? 0.29 : 0.19));
+    // atravessada, 28° da vertical: o cabo atrás do ombro DIREITO, a ponta para o quadril esquerdo.
+    // 10 cm atrás do osso (T-041: a 19 cm sobrava um vão grande entre a arma e as costas)
+    pos = new THREE.Vector3(p.x - esq * 0.15, p.y + 0.3, p.z - (sobreEscudo ? 0.29 : 0.1));
     dir = new THREE.Vector3(esq * Math.sin(0.49), -Math.cos(0.49), 0);
     fora = new THREE.Vector3(0, 0, -1);
   } else {

@@ -1,5 +1,5 @@
 {
   "_leiame": "A versao do jogo que as paginas abertas vigiam (js/versao.js). MUDAR o campo `versao` num push faz TODOS os que estao com o jogo aberto salvarem e recarregarem em ate um minuto. `nota` aparece no aviso. Push que nao mexe aqui nao recarrega ninguem.",
-  "versao": "2026-12-08.2",
-  "nota": "Três armas: uma na mão, uma nas costas e uma na cintura. As setas ← / → trocam a arma; no inventário há três vagas de arma."
+  "versao": "2026-12-08.3",
+  "nota": "A arma guardada nas costas agora fica encostada no corpo."
 }

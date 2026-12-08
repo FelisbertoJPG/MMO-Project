@@ -1,5 +1,5 @@
 {
-  "proximo": 41,
+  "proximo": 42,
   "tarefas": [
     {
       "id": "T-001",
@@ -642,6 +642,21 @@
         "← / → trocam (Player.trocarArma, só em free; no celular, o losango da direita); o peso soma as três; save com armas/armaAtiva (save antigo: a arma vai para a 1ª vaga)",
         "as guardadas no corpo: a mais comprida nas costas (spine_03, atravessada), a outra na cintura (pelvis, quadril esquerdo); na rede viaja w e o remoto as desenha",
         "conferido: node --check, a lógica das vagas no Node e o npm test (36 ok); NÃO conferido no jogo rodando (as posições nas costas e na cintura foram feitas pela conta)"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-08"
+    },
+    {
+      "id": "T-041",
+      "titulo": "A arma das costas mais perto do corpo",
+      "pedido": "deu certo, só preciso que a arma das costas fique mais proxima do corpo do palyer, ta um espaço grandde vago entre a arma e as costas",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-08",
+      "notas": [
+        "ajuste pequeno: direto, lendo a base",
+        "guardadaMatrix: costas a 10 cm atrás do spine_03 (era 19); com o escudo nas costas segue 29. Conferido só a sintaxe; não conferido no jogo"
       ],
       "atalho": false,
       "fechada": "2026-12-08"
