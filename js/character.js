@@ -157,23 +157,30 @@ export class CharacterModel {
    * As armas GUARDADAS (T-040: o jogador anda com três — uma na mão, as outras assim): a mais
    * comprida vai para as COSTAS, atravessada (o cabo atrás do ombro direito), e a outra para a
    * CINTURA, do lado esquerdo (o cabo na frente do quadril, a lâmina descendo para trás). Uma só vai
-   * para as costas se for longa (> 1,3 m: o espadão), senão para a cintura. Com o escudo nas costas
-   * (arma de duas mãos na mão), a das costas fica por cima dele. Chame DEPOIS do `equipCostas`.
+   * para as costas se for longa (> 1,3 m: o espadão), senão para a cintura.
+   * COM O ESCUDO NAS COSTAS (arma de duas mãos na mão; T-042, o dono: "sempre vai ser arma com o
+   * escudo por cima"): as armas das costas ficam POR BAIXO dele, encostadas no corpo; e, se a
+   * segunda for um MACHADO, ela também vai para as costas, cruzada com a primeira (o X dos vikings,
+   * `costas2`, o espelho). Nas costas o machado fica de cabeça para cima, atrás do ombro.
+   * Chame DEPOIS do `equipCostas`.
    */
   equipGuardadas(objs) {
     for (const s of this.slotsGuardadas ?? []) s.parent?.remove(s);
     this.slotsGuardadas = [];
-    this.guardadas = objs.filter(Boolean).sort((a, b) => (b.userData.length ?? 0) - (a.userData.length ?? 0));
-    const lugares = this.guardadas.length > 1 || (this.guardadas[0]?.userData.length ?? 0) > 1.3 ? ['costas', 'cintura'] : ['cintura'];
-    this.guardadas.forEach((obj, i) => {
-      const lugar = lugares[i], boneName = lugar === 'costas' ? 'spine_03' : 'pelvis';
+    const g = this.guardadas = objs.filter(Boolean).sort((a, b) => (b.userData.length ?? 0) - (a.userData.length ?? 0));
+    const machado = (o) => /axe/i.test(o?.userData.arma ?? '');
+    const lugares = g.length > 1 ? ['costas', this.slotCostas && machado(g[1]) ? 'costas2' : 'cintura']
+      : (g[0]?.userData.length ?? 0) > 1.3 ? ['costas'] : ['cintura'];
+    g.forEach((obj, i) => {
+      const lugar = lugares[i], boneName = lugar === 'cintura' ? 'pelvis' : 'spine_03';
       const holder = new THREE.Group();
       let osso = this.scene.getObjectByName(boneName);
-      holder.matrix.copy(guardadaMatrix(lugar, !!this.slotCostas));
+      // (o machado nas costas: a cabeça, a ~20 cm do fim do cabo, atrás do ombro)
+      holder.matrix.copy(guardadaMatrix(lugar, lugar !== 'cintura' && machado(obj) ? (obj.userData.length ?? 0.72) - 0.2 : 0));
       if (this.guerreiro) ({ osso, matriz: holder.matrix } = this.guerreiro.pegada(boneName, holder.matrix));
       holder.matrix.decompose(holder.position, holder.quaternion, holder.scale);
       // (o machado tem a lâmina no outro plano: gira no cabo para deitar no corpo)
-      obj.rotation.set(0, 0, /axe/i.test(obj.userData.arma ?? '') ? Math.PI / 2 : 0);
+      obj.rotation.set(0, 0, machado(obj) ? Math.PI / 2 : 0);
       holder.add(obj);
       osso.add(holder);
       this.slotsGuardadas.push(holder);
@@ -653,22 +660,28 @@ function costasMatrix() {
 // Matriz local da arma GUARDADA (T-040), na pose T, no osso dela (`spine_03` nas costas, `pelvis` na
 // cintura). A arma é feita (gear.js) com a lâmina para +Z, a origem no meio do cabo e a ESPESSURA da
 // lâmina em +Y: a base põe +Z ao longo da bainha e +Y para fora do corpo (a lâmina deita nele).
-// `sobreEscudo`: nas costas, mais para trás (o escudo já está lá).
+// `cabeca` (só nas costas, o machado): a distância da origem à cabeça dele — o machado vai de cabeça
+// para CIMA, com a cabeça onde a espada tem o cabo; 0 = a espada, de cabo para cima.
 const guardadaCache = {};
-function guardadaMatrix(lugar, sobreEscudo) {
-  const chave = lugar + (sobreEscudo ? '+' : '');
+function guardadaMatrix(lugar, cabeca = 0) {
+  const chave = `${lugar}:${cabeca}`;
   if (guardadaCache[chave]) return guardadaCache[chave];
   const src = Assets.baseScene;
   src.updateMatrixWorld(true);
   const esq = Math.sign(src.getObjectByName('hand_l').getWorldPosition(new THREE.Vector3()).x);   // o lado esquerdo do corpo (±x)
-  const osso = src.getObjectByName(lugar === 'costas' ? 'spine_03' : 'pelvis');
+  const osso = src.getObjectByName(lugar === 'cintura' ? 'pelvis' : 'spine_03');
   const p = osso.getWorldPosition(new THREE.Vector3());
   let pos, dir, fora;
-  if (lugar === 'costas') {
-    // atravessada, 28° da vertical: o cabo atrás do ombro DIREITO, a ponta para o quadril esquerdo.
-    // 10 cm atrás do osso (T-041: a 19 cm sobrava um vão grande entre a arma e as costas)
-    pos = new THREE.Vector3(p.x - esq * 0.15, p.y + 0.3, p.z - (sobreEscudo ? 0.29 : 0.1));
-    dir = new THREE.Vector3(esq * Math.sin(0.49), -Math.cos(0.49), 0);
+  if (lugar !== 'cintura') {
+    // atravessada, 28° da vertical: `costas` tem o alto atrás do ombro DIREITO e desce para o quadril
+    // esquerdo; `costas2` é o espelho (o X com a outra), 2,5 cm mais para fora para não se atravessarem.
+    // 10 cm atrás do osso (T-041: a 19 cm sobrava um vão grande) — por BAIXO do escudo das costas,
+    // que fica a 20 cm (T-042)
+    const lado = lugar === 'costas2' ? -1 : 1;
+    const desce = new THREE.Vector3(esq * lado * Math.sin(0.49), -Math.cos(0.49), 0);
+    const alto = new THREE.Vector3(p.x - esq * lado * 0.15, p.y + 0.3, p.z - (lado > 0 ? 0.1 : 0.125));
+    pos = cabeca ? alto.addScaledVector(desce, cabeca) : alto;
+    dir = cabeca ? desce.clone().negate() : desce;
     fora = new THREE.Vector3(0, 0, -1);
   } else {
     // no quadril ESQUERDO: o cabo na frente, a lâmina descendo para trás (45°) e um pouco para fora

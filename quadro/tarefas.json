@@ -1,5 +1,5 @@
 {
-  "proximo": 42,
+  "proximo": 43,
   "tarefas": [
     {
       "id": "T-001",
@@ -657,6 +657,22 @@
       "notas": [
         "ajuste pequeno: direto, lendo a base",
         "guardadaMatrix: costas a 10 cm atrás do spine_03 (era 19); com o escudo nas costas segue 29. Conferido só a sintaxe; não conferido no jogo"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-08"
+    },
+    {
+      "id": "T-042",
+      "titulo": "Escudo nas costas por cima das armas; machados em X atrás dele",
+      "pedido": "faz uma config onde se tem escudo nas costas e arma tbm no slot das costas: 1- se for uma espada longa ou mais, ele fica atras do escudo (escudo por cima dela). 2- Se for machados, o segundo tbm pode ficar ans costas formando aquele X com o escudo (tem  imagens vikings assim). 3- em geral sempre vai ser arma com o escudo por cima",
+      "area": "corpo-e-animacao",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-08",
+      "notas": [
+        "ajuste pontual: direto, lendo a base",
+        "equipGuardadas/guardadaMatrix: com o escudo nas costas as armas vão por baixo (10 e 12,5 cm; o escudo a 20); a 2ª guardada, se for machado, vai às costas cruzada (costas2, o espelho); machado nas costas de cabeça para cima",
+        "leitura do pedido: o X acontece quando a 2ª arma (a mais curta) é um machado — hoje o jogador só tem um machado, então o X é espada longa + machado. Conferido só a sintaxe; não conferido no jogo"
       ],
       "atalho": false,
       "fechada": "2026-12-08"
