@@ -1,10 +1,26 @@
 import { ITEMS, TORCH_LIFE } from './items.js';
 import { LUGARES, NOME_DO_LUGAR, ESCALA, SEM_REQUISITO } from './ficha.js';
 import { podeDuasMaos, podePlacas } from './caminhos.js';
+import { pontoNaTela } from './tela.js';
 
 const TYPE_LABEL = { consumable: 'Consumível', ingrediente: 'Ingrediente — vai para a panela da fogueira', weapon: 'Arma', shield: 'Escudo', torch: 'Mão esquerda — fonte de luz', ring: 'Anel', key: 'Item especial', armadura: 'Armadura' };
 const TAB_TYPES = { consumable: ['consumable'], ingrediente: ['ingrediente'], weapon: ['weapon', 'shield', 'torch'], armadura: ['armadura'], ring: ['ring'], key: ['key'] };
+const ABAS = Object.keys(TAB_TYPES);
 const pct = (v) => `${Math.round(v * 100)}%`;
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/** O palco do inventário abre com o personagem meio de lado, olhando para os painéis (rad; arrastar gira). */
+const GIRO_DO_PALCO = 0.45;
+/**
+ * As VAGAS DO EQUIPAMENTO (a coluna do meio, como no Elden Ring): a 1ª coluna é a armadura, de
+ * cima para baixo; a 2ª, as mãos e os anéis. Vazia, a vaga mostra a silhueta de um item do tipo.
+ */
+const VAGAS = [
+  ...LUGARES.map((l) => ({ nome: NOME_DO_LUGAR[l], aba: 'armadura', id: (eq) => eq.armadura[l], fantasma: () => Object.values(ITEMS).find((d) => d.type === 'armadura' && d.lugar === l)?.icon })),
+  { nome: 'Mão direita', aba: 'weapon', id: (eq) => eq.weapon, fantasma: () => ITEMS.longsword?.icon },
+  { nome: 'Mão esquerda', aba: 'weapon', id: (eq) => eq.left, fantasma: () => ITEMS.shieldRound?.icon },
+  { nome: 'Anel', aba: 'ring', id: (eq) => eq.rings[0], fantasma: () => ITEMS.ringWolf?.icon },
+  { nome: 'Anel', aba: 'ring', id: (eq) => eq.rings[1], fantasma: () => ITEMS.ringWolf?.icon },
+];
 /** Armadura vazia: um lugar para cada peça (ficha.js `LUGARES`). */
 export const armaduraVazia = () => Object.fromEntries(LUGARES.map((l) => [l, null]));
 
@@ -27,11 +43,30 @@ export class Inventory {
     this.el = document.getElementById('inventory');
     this.gridEl = document.getElementById('inv-grid');
     this.beltEl = document.getElementById('inv-belt');
+    this.equipEl = document.getElementById('inv-equip');
     this.detailEl = document.getElementById('inv-detail');
     this.statsEl = document.getElementById('inv-stats');
+    this.quemEl = document.getElementById('inv-quem');
     this.el.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
       this.tab = b.dataset.tab; this.selected = null; this.render();
     }));
+    // O PALCO (a janela da direita): arrastar gira o personagem (`giro`, lido pela câmera do palco)
+    this.palcoEl = document.getElementById('inv-palco');
+    this.giro = GIRO_DO_PALCO;
+    this.arrasto = null;
+    this.palcoEl.addEventListener('pointerdown', (e) => {
+      this.palcoEl.setPointerCapture(e.pointerId);
+      this.arrasto = { id: e.pointerId, x: pontoNaTela(e.clientX, e.clientY).x };
+    });
+    this.palcoEl.addEventListener('pointermove', (e) => {
+      if (this.arrasto?.id !== e.pointerId) return;
+      const x = pontoNaTela(e.clientX, e.clientY).x;
+      this.giro += (x - this.arrasto.x) * 0.012;
+      this.arrasto.x = x;
+    });
+    for (const ev of ['pointerup', 'pointercancel']) this.palcoEl.addEventListener(ev, () => { this.arrasto = null; });
+    // (a grade completa as linhas com vagas vazias pelo tamanho da janela)
+    addEventListener('resize', () => { if (this.isOpen) this.render(); });
   }
 
   count(id) { return this.items.get(id) ?? 0; }
@@ -152,38 +187,125 @@ export class Inventory {
 
   isEquipped(id) { return this.equipped.weapon === id || this.equipped.left === id || this.equipped.rings.includes(id) || this.equipped.armadura[ITEMS[id]?.lugar] === id; }
 
-  open() { this.isOpen = true; this.el.classList.remove('hidden'); this.render(); }
-  close() { this.isOpen = false; this.el.classList.add('hidden'); }
+  /**
+   * Abre em TELA INTEIRA no palco da criação de personagem (js/palco-criacao.js: só o corpo aceso,
+   * no escuro; o laço do `Game` liga o palco e usa a `camera` daqui enquanto o menu é o inventário).
+   */
+  open() {
+    this.isOpen = true;
+    this.giro = GIRO_DO_PALCO;
+    this.el.classList.remove('hidden');
+    document.body.classList.add('inventario');
+    this.game.player.esconderCorpo?.(false);   // (a primeira pessoa esconde o corpo da câmera)
+    this.game.telaPerfis?.palco.abrir();
+    this.render();
+  }
+  close() {
+    this.isOpen = false;
+    this.arrasto = null;
+    this.el.classList.add('hidden');
+    document.body.classList.remove('inventario');
+    this.game.telaPerfis?.palco.fechar();
+  }
+
+  /** A câmera do palco (o laço, com o inventário aberto): o corpo inteiro no meio da janela da direita. */
+  camera(cam) { this.game.editorAparencia.camera(cam, { janela: this.palcoEl, giro: this.giro }); }
+
+  /** Q / E: a categoria de antes / a seguinte. */
+  trocarAba(dir) {
+    this.tab = ABAS[(ABAS.indexOf(this.tab) + dir + ABAS.length) % ABAS.length];
+    this.selected = null;
+    this.render();
+  }
+
+  /** O que o clique duplo faz: equipar / tirar, ou pôr no cinto / tirar dele. */
+  acaoPrincipal(id) {
+    const t = ITEMS[id]?.type;
+    if (['weapon', 'shield', 'torch', 'ring', 'armadura'].includes(t)) this.equip(id);
+    else if (t === 'consumable') this.toggleBelt(id);
+  }
+
+  /** Escolhe o item: a marca dourada (na grade e nas vagas) e o detalhe. */
+  selecionar(id) {
+    this.selected = id;
+    for (const c of this.el.querySelectorAll('[data-id]')) c.classList.toggle('sel', c.dataset.id === id);
+    this.renderDetail();
+  }
+
+  /** Mostra na grade (e no detalhe) o item da vaga do equipamento ou do cinto. */
+  mostrarDaVaga(aba, id) {
+    this.tab = aba;
+    this.selected = id ?? null;
+    this.render();
+  }
 
   iconFor(id) { return ITEMS[id].icon; }
+
+  /** Quantas casas a grade mostra: as vazias completam a última linha e enchem a janela (como no Elden Ring). */
+  casasDaGrade(n) {
+    const cs = getComputedStyle(this.gridEl), trilhas = cs.gridTemplateColumns.split(' ');
+    const cols = Math.max(1, trilhas.length), lado = parseFloat(trilhas[0]) || 68, vao = parseFloat(cs.rowGap) || 0;
+    const alto = this.gridEl.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+    const linhas = Math.max(Math.ceil(n / cols), Math.floor((alto + vao) / (lado + vao)));
+    return linhas * cols;
+  }
 
   render() {
     const types = TAB_TYPES[this.tab];
     const ids = [...this.items.keys()].filter((id) => types.includes(ITEMS[id].type));
     this.el.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === this.tab));
+    const p = this.game.player;
+    this.quemEl.textContent = `${(this.game.sessao?.meuNome || this.game.perfil?.nome || this.game.online?.nome || 'Aventureiro').split('@')[0]} · Nível ${p.level ?? 1}`;
+
+    // A GRADE: os itens da categoria e, depois deles, as casas vazias
     this.gridEl.innerHTML = '';
     if (!this.selected || !ids.includes(this.selected)) this.selected = ids[0] ?? null;
     for (const id of ids) {
       const c = document.createElement('div');
-      c.className = 'cell' + (id === this.selected ? ' sel' : '');
+      c.className = 'inv-cel' + (id === this.selected ? ' sel' : '');
       const def = ITEMS[id];
       const qty = def.type === 'consumable' || def.type === 'ingrediente' ? `<span class="q">${this.count(id)}</span>` : id === 'torch' ? `<span class="q">${fmtTime(this.torchTime)}</span>` : '';
       const eq = this.isEquipped(id) ? '<span class="eq">E</span>' : this.belt.includes(id) ? '<span class="eq">◆</span>' : '';
       c.innerHTML = this.iconFor(id) + qty + eq;
       c.title = def.name;
-      c.addEventListener('click', () => { this.selected = id; this.render(); });
+      c.dataset.id = id;
+      // (escolher só troca a marca e o detalhe: refazer a grade no 1º clique perdia o clique duplo)
+      c.addEventListener('click', () => this.selecionar(id));
+      c.addEventListener('dblclick', () => this.acaoPrincipal(id));
       this.gridEl.appendChild(c);
     }
-    if (!ids.length) this.gridEl.innerHTML = '<div style="color:#6d6558;font-style:italic;grid-column:1/-1">Nada aqui... ainda.</div>';
+    const casas = this.casasDaGrade(ids.length);
+    for (let k = ids.length; k < casas; k++) {
+      const c = document.createElement('div');
+      c.className = 'inv-cel vazia';
+      this.gridEl.appendChild(c);
+    }
 
+    // AS VAGAS DO EQUIPAMENTO (tocar mostra o item na grade e no detalhe)
+    this.equipEl.innerHTML = '';
+    for (const v of VAGAS) {
+      const id = v.id(this.equipped);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'inv-vaga' + (id ? '' : ' vazia') + (id && id === this.selected ? ' sel' : '');
+      if (id) b.dataset.id = id;
+      b.title = id ? `${v.nome}: ${ITEMS[id].name}` : `${v.nome} (vazia)`;
+      b.innerHTML = `<span class="inv-caixa">${id ? this.iconFor(id) : (v.fantasma() ?? '')}${id === 'torch' ? `<span class="q">${fmtTime(this.torchTime)}</span>` : ''}</span><span class="inv-rotulo">${esc(v.nome)}</span>`;
+      b.addEventListener('click', () => this.mostrarDaVaga(v.aba, id));
+      this.equipEl.appendChild(b);
+    }
+
+    // O CINTO (a vaga acesa é a do item rápido de agora)
     this.beltEl.innerHTML = '';
     this.belt.forEach((id, i) => {
-      const c = document.createElement('div');
-      c.className = 'cell' + (i === this.beltIdx ? ' active' : '');
-      if (id) c.innerHTML = this.iconFor(id) + `<span class="q">${this.count(id)}</span>`;
-      c.title = id ? ITEMS[id].name : 'Vazio';
-      c.addEventListener('click', () => { if (id) { this.beltIdx = i; this.render(); } });
-      this.beltEl.appendChild(c);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'inv-vaga' + (id ? '' : ' vazia') + (i === this.beltIdx ? ' ativa' : '') + (id && id === this.selected ? ' sel' : '');
+      if (id) b.dataset.id = id;
+      b.title = id ? ITEMS[id].name : 'Vazio';
+      b.innerHTML = `<span class="inv-caixa">${id ? this.iconFor(id) + `<span class="q">${this.count(id)}</span>` : ''}</span><span class="inv-rotulo">${i + 1}</span>`;
+      b.addEventListener('click', () => { if (id) this.beltIdx = i; this.mostrarDaVaga('consumable', id); });
+      this.beltEl.appendChild(b);
     });
     this.renderDetail();
     this.renderStats();
@@ -217,7 +339,7 @@ export class Inventory {
     if (def.type === 'shield' || def.type === 'torch') stats['Peso'] = def.peso ?? 0;
     if (id === 'torch') stats['Restante'] = fmtTime(this.torchTime);
     if (def.type === 'consumable' || def.type === 'ingrediente') stats['Quantidade'] = `${this.count(id)} / ${def.max}`;
-    q('.d-stats').innerHTML = Object.entries(stats).map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('');
+    q('.d-stats').innerHTML = Object.entries(stats).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
     q('.d-desc').textContent = def.desc;
 
     const actions = q('.d-actions');
@@ -231,21 +353,18 @@ export class Inventory {
     if (def.type === 'consumable') btn(this.belt.includes(id) ? 'Tirar do cinto' : 'Pôr no cinto', () => this.toggleBelt(id));
   }
 
+  /** Os ATRIBUTOS (a coluna do meio, embaixo). O que está em cada mão e no corpo, as vagas já mostram. */
   renderStats() {
     const p = this.game.player;
     const w = p.weapon;
-    const rings = this.equipped.rings.filter(Boolean).map((r) => ITEMS[r].name).join(', ') || '—';
     const carga = p.carga;
     const rows = [
       ['Nível', p.level], ['Almas', p.souls],
       ['Vida', `${Math.ceil(p.hp)} / ${p.maxHp}`], ['Vigor', p.maxStamina],
-      ['Força', String(Math.round(p.forcaEfetiva * 10) / 10).replace('.', ',')], ['Mão direita', w.name], ['Dano da arma', Math.round(w.damage * p.damageMul)],
-      ['Mão esquerda', this.equipped.left ? ITEMS[this.equipped.left].name : '—'],
-      ...LUGARES.map((l) => [NOME_DO_LUGAR[l], this.equipped.armadura[l] ? ITEMS[this.equipped.armadura[l]].name : '—']),
-      ['Equilíbrio', p.poise], ['Defesa', pct(p.defense)],
-      ['Carga', `${p.peso} / ${p.cargaMax} — <span style="color:${carga.fracao > 1 ? '#c85a4a' : carga.fracao > 0.7 ? '#c8a86a' : 'inherit'}">${carga.nome}</span>`],
-      ['Anéis', rings],
+      ['Força', String(Math.round(p.forcaEfetiva * 10) / 10).replace('.', ',')], ['Dano da arma', Math.round(w.damage * p.damageMul)],
+      ['Defesa', pct(p.defense)], ['Equilíbrio', p.poise],
+      ['Carga', `${p.peso} / ${p.cargaMax} <span style="color:${carga.fracao > 1 ? '#c85a4a' : carga.fracao > 0.7 ? '#c8a86a' : 'var(--text-dim)'}">${carga.nome}</span>`],
     ];
-    this.statsEl.innerHTML = rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('');
+    this.statsEl.innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   }
 }

@@ -1,5 +1,5 @@
 {
-  "proximo": 39,
+  "proximo": 40,
   "tarefas": [
     {
       "id": "T-001",
@@ -610,6 +610,23 @@
       ],
       "atalho": false,
       "fechada": "2026-12-07"
+    },
+    {
+      "id": "T-039",
+      "titulo": "Inventário novo: estética da criação de personagem, layout do Elden Ring e o personagem ao lado",
+      "pedido": "vamos refatorar o inventario. Deixa ele com a estetica artistica da tela de criação de personagem, porem monta o layou mais inspirado em como o layou do Elden Ring é. Com um adendo, eu gostaria de poder ter o personagem na lateral dele, assim como é essa imagem",
+      "area": "interface-e-celular",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-08",
+      "notas": [
+        "o dono escolheu: a sessão faz, lendo a base",
+        "tela inteira com as classes da criação (.cp-*): categorias com Q/E, grade com casas vazias e o item escolhido à esquerda; vagas do equipamento (armadura | mãos e anéis), cinto e atributos no meio; o personagem no palco da criação à direita (arrastar gira)",
+        "palco no meio do jogo: HUD, retrato e clarão escondidos; sombras redesenhadas ao fechar; folhas aquecidas no preaquecer; morrer fecha o inventário",
+        "conferido só a sintaxe (node --check) e o equilíbrio do HTML/CSS; NÃO conferido no jogo rodando (tela, celular, primeira pessoa, isométrica)"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-08"
     }
   ]
 }

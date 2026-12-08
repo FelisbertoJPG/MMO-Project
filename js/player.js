@@ -977,7 +977,7 @@ export class Player {
   cameraPrimeira(dt, camera) {
     // o corpo some (menos no painel de Aparência, que precisa dele); de 8 em 8 quadros de novo,
     // para pegar as peças que o equipamento trocou
-    if (this.game.menu === 'aparencia') this.esconderCorpo(false);
+    if (this.game.menu === 'aparencia' || this.game.menu === 'inventory') this.esconderCorpo(false);   // (o inventário mostra o corpo no palco)
     else if (!this.corpoEscondido || (this.quadroCam = (this.quadroCam ?? 0) + 1) % 8 === 0) this.esconderCorpo(true);
     this.model.scene.visible = true;
     if (this.model.guerreiro) this.model.guerreiro.cena.visible = true;
@@ -1023,7 +1023,7 @@ export class Player {
     const p = ISO_INCLINACAO, cp = Math.cos(p), sp = Math.sin(p), fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
     const alvo = _alvoIso.set(this.pos.x, this.pos.y + 1.0, this.pos.z);
     if (camera.userData.fovNormal == null) camera.userData.fovNormal = camera.fov;
-    if (camera.fov !== ISO_FOV && this.game.menu !== 'aparencia') { camera.fov = ISO_FOV; camera.updateProjectionMatrix(); this.game.effects?.setScale(tela.h, camera.fov); }
+    if (camera.fov !== ISO_FOV && this.game.menu !== 'aparencia' && this.game.menu !== 'inventory') { camera.fov = ISO_FOV; camera.updateProjectionMatrix(); this.game.effects?.setScale(tela.h, camera.fov); }
     _camIso.set(alvo.x - fx * cp * ISO_DIST, alvo.y + sp * ISO_DIST, alvo.z - fz * cp * ISO_DIST);
     if (camera.position.distanceToSquared(_camIso) > 400) camera.position.copy(_camIso);   // (chegando de outro modo: sem voar até lá)
     else camera.position.lerp(_camIso, 1 - Math.exp(-dt * 10));
@@ -1031,7 +1031,7 @@ export class Player {
     // o VÉU (veu.js): a copa da árvore entre a câmera e o personagem fica meio transparente —
     // em volta do peito dele como a câmera o vê, acima da cintura
     camera.updateMatrixWorld();
-    VEU.uVeu.value = this.game.menu === 'aparencia' ? 0 : 0.6;
+    VEU.uVeu.value = this.game.menu === 'aparencia' || this.game.menu === 'inventory' ? 0 : 0.6;
     VEU.uVeuAlvo.value.copy(alvo).applyMatrix4(camera.matrixWorldInverse);
     VEU.uVeuChao.value = this.pos.y + 1.3;
     // para o LOD e a poeira: de onde uma câmera comum veria

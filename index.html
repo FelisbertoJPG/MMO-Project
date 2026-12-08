@@ -173,38 +173,60 @@
     </div>
   </div>
 
-  <!-- Inventário -->
-  <div id="inventory" class="overlay hidden">
-    <div class="panel inv-panel">
-      <div class="inv-left">
-        <h2>Inventário</h2>
-        <div class="tabs">
-          <button data-tab="consumable" class="active">Consumíveis</button>
-          <button data-tab="ingrediente">Ingredientes</button>
-          <button data-tab="weapon">Equipamento</button>
-          <button data-tab="armadura">Armaduras</button>
-          <button data-tab="ring">Anéis</button>
-          <button data-tab="key">Especiais</button>
-        </div>
-        <div class="grid" id="inv-grid"></div>
-        <div class="belt-wrap">
-          <div class="belt-title">Cinto de itens rápidos</div>
-          <div class="belt" id="inv-belt"></div>
-        </div>
-      </div>
-      <div class="inv-right">
-        <div id="inv-detail">
-          <div class="d-icon"></div>
-          <div class="d-name">—</div>
-          <div class="d-type"></div>
-          <div class="d-stats"></div>
-          <div class="d-desc"></div>
-          <div class="d-actions"></div>
-        </div>
-        <div id="inv-stats"></div>
+  <!-- O INVENTÁRIO (js/inventory.js; 08/12/2026, T-039): a estética da criação de personagem (as
+       molduras de bronze, o selo e o palco escuro — js/palco-criacao.js) no jeito do Elden Ring:
+       à esquerda as categorias, a grade e o item escolhido; no meio o equipamento, o cinto e os
+       atributos; à direita a janela sem fundo por onde se vê o personagem (arrastar gira) -->
+  <div id="inventory" class="hidden">
+    <div class="cp-topo">
+      <div class="cp-selo"></div>
+      <div>
+        <h2 class="cp-titulo">Inventário</h2>
+        <p class="cp-sub" id="inv-quem"></p>
       </div>
     </div>
-    <div class="hint">[I / Tab / Esc] Fechar</div>
+    <div class="inv-corpo">
+      <div class="inv-coluna">
+        <section class="cp-painel inv-itens">
+          <div class="inv-abas">
+            <span class="inv-tecla">Q</span>
+            <div class="tabs">
+              <button data-tab="consumable" class="active">Consumíveis</button>
+              <button data-tab="ingrediente">Ingredientes</button>
+              <button data-tab="weapon">Equipamento</button>
+              <button data-tab="armadura">Armaduras</button>
+              <button data-tab="ring">Anéis</button>
+              <button data-tab="key">Especiais</button>
+            </div>
+            <span class="inv-tecla">E</span>
+          </div>
+          <div class="inv-grade" id="inv-grid"></div>
+        </section>
+        <section class="cp-painel" id="inv-detail">
+          <div class="d-cabeca">
+            <div class="d-icon"></div>
+            <div class="d-titulo"><div class="d-name">—</div><div class="d-type"></div></div>
+          </div>
+          <dl class="d-stats cp-lista"></dl>
+          <div class="d-desc"></div>
+          <div class="d-actions"></div>
+        </section>
+      </div>
+      <div class="inv-coluna inv-meio">
+        <section class="cp-painel inv-equip">
+          <h3 class="cp-painel-titulo">Equipamento</h3>
+          <div class="inv-vagas" id="inv-equip"></div>
+          <h3 class="cp-painel-titulo">Cinto <small>itens rápidos</small></h3>
+          <div class="inv-cinto" id="inv-belt"></div>
+        </section>
+        <section class="cp-painel inv-atributos">
+          <h3 class="cp-painel-titulo">Atributos</h3>
+          <dl class="cp-lista" id="inv-stats"></dl>
+        </section>
+      </div>
+      <div id="inv-palco"></div>
+    </div>
+    <div class="cp-rodape" id="inv-rodape">[I / Tab / Esc] Fechar · [Q / E] Categoria · Arraste o personagem para girar · Clique duplo: equipar</div>
   </div>
 
   <!-- Árvore de habilidades (js/arvore.js; tecla K) -->

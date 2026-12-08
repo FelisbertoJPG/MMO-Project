@@ -470,19 +470,24 @@ export class EditorDeAparencia {
    * Afastando (`dist`), a vista desce do rosto para o meio do corpo. Parede atrás: a câmera
    * encosta nela, como a de sempre. O personagem fica no MEIO da parte da tela que o painel
    * não cobre (`setViewOffset`: a imagem anda de lado sem mudar o ângulo da vista).
+   *
+   * `fora` = `{ janela, giro }`: o INVENTÁRIO (js/inventory.js) usa esta mesma câmera como a da
+   * criação de personagem — o corpo inteiro, no meio da `janela` (um elemento da página), girado
+   * pelo `giro` dele, sem a parede (o palco não desenha o mundo).
    */
-  camera(cam) {
+  camera(cam, fora = null) {
     // (a câmera isométrica usa outra lente: aqui, a de sempre)
     if (cam.userData.fovNormal != null && cam.fov !== cam.userData.fovNormal) { cam.fov = cam.userData.fovNormal; cam.updateProjectionMatrix(); }
-    const p = this.game.player, w = this.game.world, f = p.facing + this.giro, atras = (1 - Math.cos(this.giro)) / 2, a = lerAparencia(p.aparencia);
+    const criando = this.criando || !!fora, giro = fora ? fora.giro : this.giro, dist = fora ? DIST_CRIACAO : this.dist;
+    const p = this.game.player, w = this.game.world, f = p.facing + giro, atras = (1 - Math.cos(giro)) / 2, a = lerAparencia(p.aparencia);
     // (a altura do corpo vestido — a do esculpido é a dele; sem corpo, a da raça)
-    const alto = p.model.guerreiro?.altura ?? proporcoesDe(racaDe(a.raca, a.sexo)).altura, corpo = THREE.MathUtils.clamp((this.dist - DIST_PADRAO) / ((this.criando ? DIST_CRIACAO : DIST_MAX) - DIST_PADRAO), 0, 1);
+    const alto = p.model.guerreiro?.altura ?? proporcoesDe(racaDe(a.raca, a.sexo)).altura, corpo = THREE.MathUtils.clamp((dist - DIST_PADRAO) / ((criando ? DIST_CRIACAO : DIST_MAX) - DIST_PADRAO), 0, 1);
     const y = p.pos.y + 1.55 * alto - 0.2 * atras;
     _alvo.set(p.pos.x, y - 0.05 - 0.6 * alto * corpo, p.pos.z);
-    let d = this.dist * (1 + 0.56 * atras);
+    let d = dist * (1 + 0.56 * atras);
     _cam.set(_alvo.x + Math.sin(f) * d, 0, _alvo.z + Math.cos(f) * d);
     // (na criação de personagem a cela não é desenhada: a parede não encurta a vista — palco-criacao.js)
-    if (!this.criando) d *= Math.max(DIST_MIN * 0.8 / d, w.rayFraction(_alvo, _cam, 0.15) - 0.03);
+    if (!criando) d *= Math.max(DIST_MIN * 0.8 / d, w.rayFraction(_alvo, _cam, 0.15) - 0.03);
     _cam.set(_alvo.x + Math.sin(f) * d, _alvo.y + 0.13 + 0.25 * corpo, _alvo.z + Math.cos(f) * d);
     _cam.y = Math.max(_cam.y, w.alturaChao(_cam) + 0.3);
     cam.position.copy(_cam);
@@ -493,9 +498,9 @@ export class EditorDeAparencia {
     p.model.scene.visible = true;
     if (p.model.guerreiro) p.model.guerreiro.cena.visible = true;
     const W = tela.w, H = tela.h;
-    // (na criação de personagem, o corpo fica no meio da janela dele)
-    if (this.criando) {
-      const q = retanguloNaTela(document.getElementById('perfil-palco').getBoundingClientRect());
+    // (na criação de personagem e no inventário, o corpo fica no meio da janela dele)
+    if (criando) {
+      const q = retanguloNaTela((fora?.janela ?? document.getElementById('perfil-palco')).getBoundingClientRect());
       cam.setViewOffset(W, H, W / 2 - (q.left + q.right) / 2, H / 2 - (q.top + q.bottom) / 2, W, H);
       return;
     }

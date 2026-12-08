@@ -1088,6 +1088,8 @@ class Game {
     cam.up.set(0, 0, -1);
     cam.lookAt(larg / 2, 0, prof / 2);
     cam.updateMatrixWorld();
+    // (o PALCO, palco-criacao.js: o chão e o halo do inventário, que abre no meio do jogo)
+    const tirarPalco = this.telaPerfis?.palco.aquecer(cam, larg / 2, prof / 2);
     // (a peça solta que o LOD escondeu pela distância está na camada 31: no 2º aquecimento — trocar
     // de qualidade, ligar as sombras — o shader novo dela também tem de ser desenhado aqui)
     cam.layers.enable(31);
@@ -1139,6 +1141,7 @@ class Game {
     tirarPintura();
     tirarBrilhoDosOlhos();
     tirarEsculpidos();
+    tirarPalco?.();
   }
 
   /**
@@ -1354,6 +1357,7 @@ class Game {
   }
 
   onPlayerDeath() {
+    if (this.menu === 'inventory') this.closeMenu();   // (o palco do inventário esconderia a morte)
     // No duelo, morrer só perde o duelo: sem mancha, sem almas perdidas
     if (this.sessao?.duelo?.fase === 'luta') return this.sessao.perdi();
     // No mundo de outro, morrer só manda de volta para casa, sem perder nada
@@ -1633,6 +1637,7 @@ class Game {
   handleMenuInput() {
     const inp = this.input;
     if (this.menu === 'inventory' && (inp.pressed('KeyI') || inp.pressed('Tab') || inp.pressed('Escape'))) this.closeMenu();
+    else if (this.menu === 'inventory' && (inp.pressed('KeyQ') || inp.pressed('KeyE'))) this.inventory.trocarAba(inp.pressed('KeyQ') ? -1 : 1);   // (as categorias, como no Elden Ring)
     // (no menu de pausa, numa tela de dentro o Esc volta um passo: a voz volta à Interface, o resto à principal)
     else if (this.menu === 'pause' && this.pausaTela && this.pausaTela !== 'menu' && inp.pressed('Escape')) this.telaDaPausa(this.pausaTela === 'voz' ? 'interface' : this.pausaTela === 'sombras' ? 'avancado' : 'menu');
     else if ((this.menu === 'bonfire' || this.menu === 'pause' || this.menu === 'escrever' || this.menu === 'sala' || this.menu === 'aparencia') && inp.pressed('Escape')) this.closeMenu();
@@ -1725,6 +1730,7 @@ class Game {
       this.shake = Math.max(0, this.shake - dt * 2.5);
     }
     if (this.menu === 'aparencia') this.editorAparencia.camera(this.camera);   // a câmera no rosto
+    else if (this.menu === 'inventory') this.inventory.camera(this.camera);   // o corpo inteiro, na janela da direita
     else if (this.camera.view?.enabled) this.camera.clearViewOffset();   // (o painel tirava a imagem do meio)
     this.toque?.update();
     this.graficos.update();
@@ -1734,12 +1740,16 @@ class Game {
     atualizarSombrasDoChao(this);   // a sombra detalhada do personagem e a das nuvens no chão (capsulas.js)
     M?.fase('cápsulas');
     M?.antesDoRender();
+    // (o INVENTÁRIO aberto: só o corpo aceso, no escuro — o palco da criação, js/palco-criacao.js)
+    const palco = this.menu === 'inventory' ? this.telaPerfis.palco : null;
+    palco?.antes(this.inventory.giro);
     this.renderer.render(this.scene, this.camera);
+    palco?.depois();
     M?.fase('render');
     M?.depoisDoRender();
-    this.ceu?.depoisDoQuadro(dt);   // o reflexo de lente do sol e da lua (por cima do quadro)
+    if (!palco) this.ceu?.depoisDoQuadro(dt);   // o reflexo de lente do sol e da lua (por cima do quadro)
     M?.fase('clarão');
-    this.retrato?.desenhar(dt);   // o rosto no quadro do jogador (js/retrato.js)
+    if (!palco) this.retrato?.desenhar(dt);   // o rosto no quadro do jogador (js/retrato.js)
     M?.fase('retrato');
     this.graficos.apresentar();   // o FXAA, se ligado (js/fxaa.js): a passada que põe o quadro na tela
     M?.fase('fxaa');
