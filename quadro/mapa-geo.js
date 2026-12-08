@@ -210,11 +210,33 @@ const COR = /^#[0-9a-f]{6}$/i;
 const r2 = (v) => Math.round(v * 100) / 100;
 
 /**
- * O arquivo lido, LIMPO: o que estiver torto sai (ponto sem número, área com menos de 3
- * pontos, ligação para área que não existe), número repetido ganha um novo.
+ * Os TERRENOS de uma área (o campo `terreno`, opcional): numa PLANTA a área se pinta com a cor
+ * dele, como num mapa de verdade; sem terreno, ela é só o contorno sobre o chão do jogo.
+ * A ordem é a da lista do painel; chave nova entra em qualquer lugar (o arquivo guarda a chave).
  */
-export function normalizar(d) {
-  const o = d && typeof d === 'object' ? d : {};
+export const TERRENOS = {
+  'mar-profundo': { nome: 'mar profundo', cor: '#173561' },
+  mar: { nome: 'mar', cor: '#2c6aa3' },
+  lago: { nome: 'lago / lagoa', cor: '#4a93c9' },
+  rio: { nome: 'rio / foz', cor: '#5aa6d8' },
+  praia: { nome: 'praia (areia)', cor: '#e8d59c' },
+  pradaria: { nome: 'pradaria', cor: '#a8c56b' },
+  colinas: { nome: 'colinas', cor: '#86ad5a' },
+  campo: { nome: 'campo / trigal', cor: '#d6c46a' },
+  floresta: { nome: 'floresta', cor: '#3d7a3a' },
+  pantano: { nome: 'pântano / brejo', cor: '#5f6b3c' },
+  podre: { nome: 'terra podre (jardim)', cor: '#7a6a2c' },
+  montanha: { nome: 'montanha', cor: '#8c8376' },
+  pico: { nome: 'pico (neve)', cor: '#dfe3e8' },
+  penhasco: { nome: 'penhasco / falésia', cor: '#6f655a' },
+  cidade: { nome: 'cidade', cor: '#c47a4c' },
+  vila: { nome: 'vila / acampamento', cor: '#d09c64' },
+  ruinas: { nome: 'ruínas', cor: '#a29483' },
+  masmorra: { nome: 'masmorra / caverna', cor: '#4e4741' },
+};
+
+/** Uma camada limpa (o mapa atual ou uma planta): as áreas, as ligações, as marcas e as notas. */
+function normalizarCamada(o) {
   const areas = [], vistos = new Set();
   for (const a of Array.isArray(o.areas) ? o.areas : []) {
     const pontos = (Array.isArray(a?.pontos) ? a.pontos : []).filter(ponto).map(([l, c]) => [r2(l), r2(c)]);
@@ -223,6 +245,7 @@ export function normalizar(d) {
     if (!n || vistos.has(n)) n = 0;
     areas.push({
       n, nome: texto(a.nome, 120), estado: a.estado === 'planejada' ? 'planejada' : 'existe',
+      terreno: Object.hasOwn(TERRENOS, a.terreno ?? '') ? a.terreno : '',
       cor: COR.test(a.cor ?? '') ? a.cor : '#c9a46a', pontos, notas: texto(a.notas),
     });
     if (n) vistos.add(n);
@@ -250,22 +273,60 @@ export function normalizar(d) {
   return { areas, ligacoes, marcas, notas: texto(o.notas, 20000) };
 }
 
-/** O cabeçalho do arquivo: como ler (para o agente e para quem abrir o JSON). */
-export const LEIAME = "O MAPA CONCEITUAL do mundo: quadro/mapa.html o desenha por cima do mapa de verdade e grava aqui (no localhost, pela rota /__mapa-conceito do server.js). Coordenadas em [linha, coluna] do assets/mapa.json, as mesmas dos `marcos`: o centro da célula [l, c] fica em x = c·6 m, z = l·6 m, e a borda dela em ±0,5. O NORTE é a linha menor (em cima), o LESTE a coluna maior (à direita). Fora da grade do jogo (linha < 0 ou > 25, coluna < 0 ou > 133) é mundo que ainda não existe. areas: n (o número que o dono fala: 'a área 3'), nome, estado ('existe' = já está no jogo, 'planejada' = ideia), cor, pontos (o contorno), notas. ligacoes: id (L1, L2…), de/para (números de área), lados (de que lado de cada área o caminho sai e chega; a página calcula), sentido ('duplo' ou 'ida' = só de → para), pontos (o caminho), texto. marcas: id (A, B…), em, texto. notas: as notas gerais do dono.";
+const ID_PLANTA = /^[a-z0-9][a-z0-9-]{0,39}$/;
+/** Um id de planta a partir do nome ("WindHills grande" → "windhills-grande"), sem repetir os `usados`. */
+export function idDaPlanta(nome, usados) {
+  const base = String(nome ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 34) || 'planta';
+  let id = base;
+  for (let i = 2; usados.has(id); i++) id = `${base}-${i}`;
+  return id;
+}
 
-/** O que vai para o arquivo: o leiame, as áreas em ordem de número e os lados das ligações. */
-export function paraArquivo(d, leiame = LEIAME) {
-  const areas = [...d.areas].sort((a, b) => a.n - b.n);
+/**
+ * O arquivo lido, LIMPO: o que estiver torto sai (ponto sem número, área com menos de 3
+ * pontos, ligação para área que não existe), número repetido ganha um novo. O mapa atual fica
+ * em cima (areas, ligacoes, marcas, notas); as PLANTAS (ideias de mundo, cada uma com as suas
+ * áreas e números) em `plantas`.
+ */
+export function normalizar(d) {
+  const o = d && typeof d === 'object' ? d : {};
+  const plantas = [], usados = new Set();
+  for (const p of Array.isArray(o.plantas) ? o.plantas : []) {
+    if (!p || typeof p !== 'object') continue;
+    const nome = texto(p.nome, 120) || 'Planta sem nome';
+    const id = ID_PLANTA.test(p.id ?? '') && !usados.has(p.id) ? p.id : idDaPlanta(nome, usados);
+    usados.add(id);
+    plantas.push({ id, nome, base: p.base !== false, ...normalizarCamada(p) });
+  }
+  return { ...normalizarCamada(o), plantas };
+}
+
+/** O cabeçalho do arquivo: como ler (para o agente e para quem abrir o JSON). */
+export const LEIAME = "O MAPA CONCEITUAL do mundo: quadro/mapa.html o desenha por cima do mapa de verdade e grava aqui (no localhost, pela rota /__mapa-conceito do server.js). Coordenadas em [linha, coluna] do assets/mapa.json, as mesmas dos `marcos`: o centro da célula [l, c] fica em x = c·6 m, z = l·6 m, e a borda dela em ±0,5. O NORTE é a linha menor (em cima), o LESTE a coluna maior (à direita). Fora da grade do jogo (linha < 0 ou > 25, coluna < 0 ou > 133) é mundo que ainda não existe. areas: n (o número que o dono fala: 'a área 3'), nome, estado ('existe' = já está no jogo, 'planejada' = ideia), cor, pontos (o contorno), notas. ligacoes: id (L1, L2…), de/para (números de área), lados (de que lado de cada área o caminho sai e chega; a página calcula), sentido ('duplo' ou 'ida' = só de → para), pontos (o caminho), texto. marcas: id (A, B…), em, texto. notas: as notas gerais do dono. terreno (opcional, numa área): o que a área É ('mar-profundo', 'mar', 'lago', 'rio', 'praia', 'pradaria', 'colinas', 'campo', 'floresta', 'pantano', 'podre', 'montanha', 'pico', 'penhasco', 'cidade', 'vila', 'ruinas', 'masmorra'); a página a pinta com a cor dele. plantas: as PLANTAS do mundo, ideias de como ele pode ficar, cada uma com id, nome, base (true = desenha o mapa do jogo por baixo), notas e as suas próprias areas, ligacoes e marcas, no mesmo formato e nas mesmas coordenadas de cima. 'A área 3' sem dizer a planta = o mapa atual (o de cima); 'a área 20 da planta X' = a da planta.";
+
+/** Uma camada para o arquivo: as áreas em ordem de número (o terreno só quando há) e os lados das ligações. */
+function camadaParaArquivo(d) {
   return {
-    _leiame: leiame,
-    versao: 1,
-    areas,
+    areas: [...d.areas].sort((a, b) => a.n - b.n).map((a) => ({
+      n: a.n, nome: a.nome, estado: a.estado, ...(a.terreno ? { terreno: a.terreno } : {}), cor: a.cor, pontos: a.pontos, notas: a.notas,
+    })),
     ligacoes: d.ligacoes.map((l) => {
       const [ladoDe, ladoPara] = ladosDaLigacao(l, d.areas);
       return { id: l.id, de: l.de, para: l.para, lados: [ladoDe, ladoPara], sentido: l.sentido, pontos: l.pontos, texto: l.texto };
     }),
     marcas: d.marcas,
+  };
+}
+
+/** O que vai para o arquivo: o leiame, o mapa atual e as plantas. */
+export function paraArquivo(d, leiame = LEIAME) {
+  return {
+    _leiame: leiame,
+    versao: 1,
+    ...camadaParaArquivo(d),
     notas: d.notas,
+    plantas: (d.plantas ?? []).map((p) => ({ id: p.id, nome: p.nome, base: p.base, notas: p.notas, ...camadaParaArquivo(p) })),
   };
 }
 

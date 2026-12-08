@@ -30,6 +30,7 @@
   button.ativa { background: var(--destaque); border-color: var(--destaque); color: var(--cartao); }
   button kbd { font: 11px/1 system-ui, sans-serif; opacity: .65; margin-left: 4px; }
   button:disabled { opacity: .4; cursor: default; }
+  #vendo { font: inherit; padding: 3px 6px; border: 1px solid var(--borda); border-radius: 6px; background: var(--cartao); color: var(--texto); max-width: 260px; }
   #salvo { color: var(--fraco); font-size: 12px; margin-left: 4px; }
   #salvo.erro { color: var(--erro); }
   #salvo.ok { color: var(--ok); }
@@ -91,6 +92,12 @@
   .bola.lig { background: #6b5a2a; }
   .vazia { color: var(--fraco); font-size: 12px; }
   .bola.conf { background: var(--erro); }
+  ul.lista li.leg { cursor: default; font-size: 12px; }
+  ul.lista li.leg:hover { background: none; }
+  .amostra { display: inline-block; width: 22px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.35); flex: none; }
+  #selecao label.marcar { display: flex; gap: 6px; align-items: center; }
+  #selecao label.marcar input { width: auto; display: inline; margin: 0; }
+  #t-legenda[hidden] { display: none; }
   ul.lista li.conf-aviso { color: var(--erro); font-size: 12px; }
   ul.lista li.conf-ok { color: var(--ok); font-size: 12px; cursor: default; }
   ul.lista li.conf-ok:hover { background: none; }
@@ -111,6 +118,10 @@
     <button data-ferramenta="ligacao" title="Ligar duas áreas: clique o caminho de uma até a outra">Ligação<kbd>L</kbd></button>
     <button data-ferramenta="marca" title="Pôr uma marca com texto">Marca<kbd>M</kbd></button>
   </div>
+  <div class="grupo" title="O que se vê e se edita: o mapa de hoje (o jogo) ou uma PLANTA (uma ideia de mundo, com as suas próprias áreas)">
+    <select id="vendo"><option value="">Mapa atual (o jogo)</option></select>
+    <button id="b-planta" title="Uma planta nova, copiando o que está na tela">＋ Planta</button>
+  </div>
   <div class="grupo">
     <button id="b-desfazer" title="Desfazer (Ctrl+Z)">↶</button>
     <button id="b-refazer" title="Refazer (Ctrl+Y)">↷</button>
@@ -127,6 +138,22 @@
 <main>
   <div id="palco">
     <svg id="mapa" xmlns="http://www.w3.org/2000/svg">
+      <!-- os desenhos dos terrenos nas plantas (em células: o mapa escala junto) -->
+      <defs>
+        <pattern id="p-mar-profundo" width="6" height="3" patternUnits="userSpaceOnUse"><path d="M0 1.5q.75-.6 1.5 0t1.5 0 1.5 0 1.5 0" fill="none" stroke="rgba(255,255,255,.14)" stroke-width=".12"/></pattern>
+        <pattern id="p-mar" width="4" height="2.5" patternUnits="userSpaceOnUse"><path d="M0 1.2q.5-.45 1 0t1 0 1 0 1 0" fill="none" stroke="rgba(255,255,255,.22)" stroke-width=".1"/></pattern>
+        <pattern id="p-praia" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><circle cx=".4" cy=".5" r=".11" fill="rgba(140,105,50,.45)"/><circle cx="1.2" cy="1.2" r=".09" fill="rgba(140,105,50,.35)"/></pattern>
+        <pattern id="p-campo" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 2L2 0M-.5 .5l1-1M1.5 2.5l1-1" stroke="rgba(120,95,20,.35)" stroke-width=".14"/></pattern>
+        <pattern id="p-floresta" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><circle cx=".7" cy=".7" r=".55" fill="rgba(15,50,15,.42)"/><circle cx="1.9" cy="1.8" r=".45" fill="rgba(15,50,15,.36)"/></pattern>
+        <pattern id="p-pantano" width="3" height="2.4" patternUnits="userSpaceOnUse"><path d="M.3 .8h1M1.7 1.9h1" stroke="rgba(25,35,15,.55)" stroke-width=".16"/></pattern>
+        <pattern id="p-podre" width="2.6" height="2.6" patternUnits="userSpaceOnUse"><circle cx=".8" cy=".8" r=".35" fill="rgba(160,180,60,.4)"/><path d="M1.6 2h.9" stroke="rgba(30,25,10,.5)" stroke-width=".16"/></pattern>
+        <pattern id="p-montanha" width="4" height="3.4" patternUnits="userSpaceOnUse"><path d="M.4 2.8L1.6 1 2.8 2.8" fill="none" stroke="rgba(45,35,25,.55)" stroke-width=".2" stroke-linejoin="round"/></pattern>
+        <pattern id="p-pico" width="4" height="3.4" patternUnits="userSpaceOnUse"><path d="M.4 2.8L1.6 1 2.8 2.8" fill="none" stroke="rgba(90,100,115,.6)" stroke-width=".2" stroke-linejoin="round"/></pattern>
+        <pattern id="p-penhasco" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 .5h2M1 1.5h1" stroke="rgba(30,25,20,.5)" stroke-width=".18"/></pattern>
+        <pattern id="p-cidade" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 0H2M0 0V2" stroke="rgba(80,35,15,.45)" stroke-width=".16"/><rect x=".4" y=".4" width=".9" height=".9" fill="rgba(110,50,25,.35)"/></pattern>
+        <pattern id="p-vila" width="3" height="3" patternUnits="userSpaceOnUse"><rect x=".8" y=".8" width=".9" height=".9" fill="rgba(110,60,25,.45)"/></pattern>
+        <pattern id="p-ruinas" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M.5 .6h1.2v1.2M2 2.4h.6" fill="none" stroke="rgba(55,45,35,.6)" stroke-width=".18"/></pattern>
+      </defs>
       <g id="mundo">
         <image id="chao" preserveAspectRatio="none"/>
         <g id="decor"></g>
@@ -143,6 +170,8 @@
   </div>
   <aside>
     <div id="selecao"></div>
+    <h2 id="t-legenda" hidden>Legenda</h2>
+    <ul class="lista" id="legenda"></ul>
     <h2 title="O chão que existe no jogo comparado com as áreas: refeito a cada mudança do mundo e das áreas">O jogo × as áreas</h2>
     <ul class="lista" id="lista-conferencia"></ul>
     <h2>Áreas</h2>
@@ -151,7 +180,7 @@
     <ul class="lista" id="lista-ligacoes"></ul>
     <h2>Marcas</h2>
     <ul class="lista" id="lista-marcas"></ul>
-    <h2>Notas gerais</h2>
+    <h2 id="t-notas">Notas gerais</h2>
     <textarea id="notas" rows="6" placeholder="Ideias para o mundo, a ordem das áreas, o que falta…"></textarea>
     <details open>
       <summary>Camadas</summary>
@@ -163,6 +192,7 @@
         <li><b>Ver</b>: arraste no vazio (ou com o botão do meio, o direito, ou <kbd>Espaço</kbd>) para mover; a roda do mouse dá zoom.</li>
         <li><b>Área</b> <kbd>A</kbd>: clique os cantos e feche clicando no 1º ponto, clicando de novo no último ou com <kbd>Enter</kbd>. Ou arraste para fazer um retângulo. Nasce "planejada".</li>
         <li><b>Ligação</b> <kbd>L</kbd>: clique o caminho de uma área até a outra e termine clicando de novo no último ponto ou com <kbd>Enter</kbd>. A página descobre as duas áreas e os lados (norte, sul…).</li>
+        <li><b>Plantas</b>: no alto, escolha o <b>Mapa atual</b> (o jogo de hoje) ou uma <b>planta</b> (uma ideia de mundo). <b>＋ Planta</b> faz uma nova copiando o que está na tela; o painel dela (clique no vazio) tem o nome, "desenhar o mapa do jogo por baixo", duplicar e apagar. Cada planta tem as suas áreas, números, ligações e marcas, e fica gravada no mesmo arquivo. Numa área, o <b>Terreno</b> (mar, praia, pradaria, cidade, ruínas…) a pinta como num mapa.</li>
         <li><b>O mundo mudou</b>: o desenho de baixo (o chão, as árvores, as fogueiras, os chefes) se refaz sozinho no localhost. As áreas não: o chão do jogo que ficou sem área aparece em <b style="color:var(--erro)">vermelho</b> e no quadro "O jogo × as áreas" (clique para ir até ele).</li>
         <li><b>Marca</b> <kbd>M</kbd>: clique onde quer; ela ganha uma letra (A, B…) e o texto vai no painel.</li>
         <li><b>Editar</b> <kbd>V</kbd>: clique para selecionar e arraste para mover. Na área ou na ligação selecionada: arraste os quadrados (os cantos); arraste as bolinhas do meio para criar um canto; clique com o botão direito num canto para apagá-lo.</li>

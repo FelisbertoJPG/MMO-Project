@@ -27,6 +27,8 @@ const ROTA = '/__mapa-conceito';
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const CORES_NOVAS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#2bb5c9', '#f032e6', '#9bbf2a', '#d17a9a', '#469990', '#9a6324', '#7b2d26', '#6d6d00', '#2b3a8c'];
 const NOMES_CEL = { '#': 'rocha', '.': 'piso da masmorra', ',': 'terra', c: 'cela', X: 'arena', f: 'ar livre', a: 'terraço (andar de cima)', e: 'escada' };
+/** Os terrenos que têm um desenho por cima da cor (os <pattern id="p-…"> do mapa.html). */
+const PADROES = new Set(['mar-profundo', 'mar', 'praia', 'campo', 'floresta', 'pantano', 'podre', 'montanha', 'pico', 'penhasco', 'cidade', 'vila', 'ruinas']);
 const NOME_DO_CHEFE = { carrasco: 'O Carrasco', wyrm: 'Wyrm das Cinzas', mycohydra: 'Mycohydra' };
 const CAMADAS = [
   ['relevo', 'Relevo', true], ['decor', 'Árvores, pedras, construções', true], ['grade', 'Grade', true],
@@ -38,7 +40,8 @@ const svg = $('mapa'), mundo = $('mundo'), camadasG = $('camadas');
 
 const E = {
   jogo: null,           // o mapa do jogo (montarJogo)
-  dados: { areas: [], ligacoes: [], marcas: [], notas: '' },
+  dados: { areas: [], ligacoes: [], marcas: [], notas: '', plantas: [] },
+  vendo: null,          // null = o MAPA ATUAL (o de cima do arquivo); senão, o id da PLANTA que se vê e se edita
   leiame: geo.LEIAME,
   sel: null,            // { tipo: 'area' | 'lig' | 'marca', id }
   ferramenta: 'mover',
@@ -50,6 +53,14 @@ const E = {
   camadas: Object.fromEntries(CAMADAS.map(([k, , v]) => [k, v])),
 };
 try { Object.assign(E.camadas, JSON.parse(localStorage.getItem('mapa-conceito:camadas') ?? '{}')); } catch { /* sem preferências */ }
+try { E.vendo = localStorage.getItem('mapa-conceito:vendo') || null; } catch { /* sem preferências */ }
+
+/** A planta que se vê (ou null = o mapa atual). */
+const planta = () => (E.vendo ? E.dados.plantas.find((p) => p.id === E.vendo) ?? null : null);
+/** A CAMADA que se vê e se edita: o mapa atual (E.dados) ou a planta escolhida. Tudo o que desenha e edita passa por aqui. */
+const D = () => planta() ?? E.dados;
+/** O mapa do jogo aparece por baixo? No mapa atual, sempre; numa planta, se ela pedir (`base`). */
+const comBase = () => planta()?.base ?? true;
 
 // ---------- o arquivo: ler, gravar, vigiar ----------
 
@@ -70,8 +81,9 @@ function lerDados(t) {
 function usarDados({ dados, leiame }, texto) {
   E.dados = dados; E.leiame = leiame;
   G.noDisco = texto; G.sujo = false; G.conflito = false;
+  if (E.vendo && !planta()) E.vendo = null;
   if (E.sel && !objSel()) E.sel = null;
-  conferir(); desenhar(); listas(); painelSel(); botoes();
+  seletor(); aplicarCamadas(); conferir(); desenhar(); listas(); painelSel(); botoes();
 }
 const textoDoArquivo = () => geo.jsonBonito(geo.paraArquivo(E.dados, E.leiame)) + '\n';
 
@@ -178,7 +190,9 @@ function voltar(de, para) {
   para.push(JSON.stringify(E.dados));
   E.dados = JSON.parse(de.pop());
   junta = { chave: null, t: 0 };
+  if (E.vendo && !planta()) E.vendo = null;
   if (E.sel && !objSel()) E.sel = null;
+  aplicarCamadas();
   E.rascunho = null;
   mudou();
 }
@@ -189,7 +203,7 @@ const refazer = () => voltar(pilha.refazer, pilha.desfazer);
 function mudou({ painel = true } = {}) {
   G.sujo = true; G.edicao++;
   agendarGravacao();
-  conferir(); desenhar(); listas(); if (painel) painelSel(); botoes();
+  conferir(); seletor(); desenhar(); listas(); if (painel) painelSel(); botoes();
 }
 function botoes() {
   $('b-desfazer').disabled = !pilha.desfazer.length;
@@ -443,7 +457,7 @@ function montarParedes() {
 
 /** A grade das células, bem além do mapa de hoje (o mundo planejado cresce para os lados). */
 function montarGrade() {
-  const L0 = -100, L1 = 130, C0 = -100, C1 = 260;
+  const L0 = -100, L1 = 260, C0 = -100, C1 = 400;
   let fina = '', grossa = '';
   for (let c = C0; c <= C1; c++) { const s = `M${c - 0.5} ${L0 - 0.5}V${L1 + 0.5}`; if (c % 10 === 0) grossa += s; else fina += s; }
   for (let l = L0; l <= L1; l++) { const s = `M${C0 - 0.5} ${l - 0.5}H${C1 + 0.5}`; if (l % 10 === 0) grossa += s; else fina += s; }
@@ -451,7 +465,10 @@ function montarGrade() {
 }
 
 function aplicarCamadas() {
-  $('decor').style.display = E.camadas.decor ? '' : 'none';
+  const base = comBase();
+  $('chao').style.display = base ? '' : 'none';
+  $('paredes').style.display = base ? '' : 'none';
+  $('decor').style.display = base && E.camadas.decor ? '' : 'none';
   $('grade').style.display = E.camadas.grade ? '' : 'none';
 }
 
@@ -497,10 +514,10 @@ function verCaixa([l0, c0, l1, c1], margem = 40, aproximar = true) {
   aplicarVista(); desenhar();
 }
 function enquadrar() {
-  const J = E.jogo, todos = [[-0.5, -0.5], [J.linhas - 0.5, J.colunas - 0.5]];
-  for (const a of E.dados.areas) todos.push(...a.pontos);
-  for (const l of E.dados.ligacoes) todos.push(...l.pontos);
-  for (const m of E.dados.marcas) todos.push(m.em);
+  const J = E.jogo, d = D(), todos = comBase() || !d.areas.length ? [[-0.5, -0.5], [J.linhas - 0.5, J.colunas - 0.5]] : [];
+  for (const a of d.areas) todos.push(...a.pontos);
+  for (const l of d.ligacoes) todos.push(...l.pontos);
+  for (const m of d.marcas) todos.push(m.em);
   verCaixa(geo.caixa(todos), 30);
 }
 function centrar(o) {
@@ -524,9 +541,9 @@ function escala() {
   el.lastElementChild.textContent = `${m} m (${m / CELL} ${m === CELL ? 'célula' : 'células'})`;
 }
 function mostrarCursor(p) {
-  const l = Math.round(p[0]), c = Math.round(p[1]), ch = E.jogo.ch(l, c), a = geo.areaEm(p, E.dados.areas);
+  const l = Math.round(p[0]), c = Math.round(p[1]), ch = E.jogo.ch(l, c), a = geo.areaEm(p, D().areas);
   $('cursor').textContent = `linha ${l} · coluna ${c} — x ${Math.round(p[1] * CELL)} m, z ${Math.round(p[0] * CELL)} m — `
-    + `${ch === undefined ? 'fora do mapa de hoje' : NOMES_CEL[ch] ?? ch}${a ? ` — área ${a.n}${a.nome ? ' ' + a.nome : ''}` : ''}`;
+    + `${ch === undefined ? 'fora do mapa de hoje' : NOMES_CEL[ch] ?? ch}${a ? ` — área ${a.n}${a.nome ? ' ' + a.nome : ''}${a.terreno ? ` (${geo.TERRENOS[a.terreno].nome})` : ''}` : ''}${planta() ? ` — planta "${planta().nome}"` : ''}`;
 }
 
 // ---------- as camadas do dono (em cima) ----------
@@ -534,9 +551,10 @@ function mostrarCursor(p) {
 function objSel() {
   const s = E.sel;
   if (!s) return null;
-  if (s.tipo === 'area') return E.dados.areas.find((a) => a.n === s.id) ?? null;
-  if (s.tipo === 'lig') return E.dados.ligacoes.find((l) => l.id === s.id) ?? null;
-  return E.dados.marcas.find((m) => m.id === s.id) ?? null;
+  const d = D();
+  if (s.tipo === 'area') return d.areas.find((a) => a.n === s.id) ?? null;
+  if (s.tipo === 'lig') return d.ligacoes.find((l) => l.id === s.id) ?? null;
+  return d.marcas.find((m) => m.id === s.id) ?? null;
 }
 function selecionar(tipo, id) {
   E.sel = tipo ? { tipo, id } : null;
@@ -632,13 +650,21 @@ function rascunhoSvg(u) {
 function desenhar() {
   if (!E.jogo) return;
   const k = E.vista.k, u = (n) => n / k, sel = E.sel;
+  const d = D(), pl = planta();
   let fundo = '', ligs = '', rot = '', topo = '';
   if (E.camadas.areas) {
-    const areas = [...E.dados.areas].sort((a, b) => geo.tamanho(b.pontos) - geo.tamanho(a.pontos));
+    const areas = [...d.areas].sort((a, b) => geo.tamanho(b.pontos) - geo.tamanho(a.pontos));
     for (const a of areas) {
       const s = sel?.tipo === 'area' && sel.id === a.n;
       const traco = a.estado === 'planejada' ? ` stroke-dasharray="${fmt(u(8))} ${fmt(u(5))}"` : '';
-      fundo += `<g class="area ${a.estado}${s ? ' sel' : ''}" data-obj="area:${a.n}"><polygon points="${pts(a.pontos)}" fill="${a.cor}" stroke="${s ? '#fff' : a.cor}" stroke-width="${fmt(u(s ? 3 : 2))}" stroke-linejoin="round"${traco}/></g>`;
+      const t = geo.TERRENOS[a.terreno], p = pts(a.pontos);
+      if (t) {
+        // com terreno, a área se pinta como num mapa (a cor do terreno e o desenho dele por cima)
+        fundo += `<g class="area terreno${s ? ' sel' : ''}" data-obj="area:${a.n}"><polygon points="${p}" fill="${t.cor}" style="fill-opacity:${s ? 1 : 0.9}" stroke="${s ? '#fff' : 'rgba(25,20,12,.55)'}" stroke-width="${fmt(u(s ? 3 : 1.2))}" stroke-linejoin="round"${traco}/>`
+          + (PADROES.has(a.terreno) ? `<polygon points="${p}" fill="url(#p-${a.terreno})" style="fill-opacity:1" pointer-events="none"/>` : '') + '</g>';
+      } else {
+        fundo += `<g class="area ${a.estado}${s ? ' sel' : ''}" data-obj="area:${a.n}"><polygon points="${p}" fill="${a.cor}" stroke="${s ? '#fff' : a.cor}" stroke-width="${fmt(u(s ? 3 : 2))}" stroke-linejoin="round"${traco}/></g>`;
+      }
       const [l, c] = geo.pontoDoRotulo(a.pontos), R = u(11);
       rot += `<g class="rotulo" data-obj="area:${a.n}" transform="translate(${fmt(c)} ${fmt(l)})">`
         + `<circle r="${fmt(R)}" fill="${a.cor}" stroke="${s ? '#ffd54a' : '#fff'}" stroke-width="${fmt(u(s ? 3 : 1.5))}"/>`
@@ -647,13 +673,13 @@ function desenhar() {
         + '</g>';
     }
   }
-  if (E.camadas.soltas && E.conferencia?.soltas.length) {
+  if (!pl && E.camadas.soltas && E.conferencia?.soltas.length) {
     let d = '';
     for (const g of E.conferencia.soltas) for (const [l, c] of g.celulas) d += `M${c - 0.5} ${l - 0.5}h1v1h-1z`;
     fundo += `<path d="${d}" fill="#ff2d20" fill-opacity=".42" stroke="#ff2d20" stroke-width="${fmt(u(1))}" pointer-events="none"/>`;
   }
   if (E.camadas.ligacoes) {
-    for (const lg of E.dados.ligacoes) {
+    for (const lg of d.ligacoes) {
       const s = sel?.tipo === 'lig' && sel.id === lg.id, p = pts(lg.pontos), n = lg.pontos.length, cor = s ? '#ffd54a' : '#f3e3a0';
       ligs += `<g class="lig" data-obj="lig:${lg.id}">`
         + `<polyline points="${p}" fill="none" stroke="transparent" stroke-width="${fmt(u(14))}" pointer-events="stroke"/>`
@@ -663,10 +689,10 @@ function desenhar() {
         + etiqueta(meioDaLinha(lg.pontos), lg.id, u, s) + '</g>';
     }
   }
-  if (E.camadas.pontos) topo += pontosDoJogo(u);
-  if (E.camadas.bichos) topo += bichosDoJogo(u);
+  if (E.camadas.pontos && comBase()) topo += pontosDoJogo(u);
+  if (E.camadas.bichos && comBase()) topo += bichosDoJogo(u);
   if (E.camadas.marcas) {
-    for (const m of E.dados.marcas) {
+    for (const m of d.marcas) {
       const s = sel?.tipo === 'marca' && sel.id === m.id, [l, c] = m.em, R = u(10);
       topo += `<g class="marca" data-obj="marca:${m.id}" transform="translate(${fmt(c)} ${fmt(l)})">`
         + `<circle r="${fmt(R)}" fill="#c8443c" stroke="${s ? '#ffd54a' : '#fff'}" stroke-width="${fmt(u(s ? 3 : 1.5))}"/>`
@@ -682,12 +708,12 @@ function desenhar() {
 
 const fraseDoLado = (lado) => (lado === 'meio' ? 'pelo meio' : `pelo lado ${lado}`);
 function fraseCurta(l) {
-  const [ld, lp] = geo.ladosDaLigacao(l, E.dados.areas);
+  const [ld, lp] = geo.ladosDaLigacao(l, D().areas);
   return `${l.de ?? '?'}${ld ? ` (${ld})` : ''} ${l.sentido === 'ida' ? '→' : '↔'} ${l.para ?? '?'}${lp ? ` (${lp})` : ''}${l.texto ? ` — ${l.texto}` : ''}`;
 }
 
 function listas() {
-  const s = E.sel, d = E.dados;
+  const s = E.sel, d = D();
   const marca = (tipo, id) => (s?.tipo === tipo && s.id === id ? ' class="sel"' : '');
   $('lista-areas').innerHTML = [...d.areas].sort((a, b) => a.n - b.n).map((a) => `<li data-ir="area:${a.n}"${marca('area', a.n)}>`
     + `<span class="bola" style="background:${a.cor}">${a.n}</span><span>${esc(a.nome || 'sem nome')}${a.estado === 'planejada' ? ' <em>planejada</em>' : ''}</span></li>`).join('')
@@ -697,7 +723,17 @@ function listas() {
   $('lista-marcas').innerHTML = d.marcas.map((m) => `<li data-ir="marca:${m.id}"${marca('marca', m.id)}><span class="bola marca">${m.id}</span><span>${esc(resumo(m.texto, 70) || 'sem texto')}</span></li>`).join('')
     || '<li class="vazia">nenhuma</li>';
   if (document.activeElement !== $('notas')) $('notas').value = d.notas;
-  listaDaConferencia();
+  $('t-notas').textContent = planta() ? 'Notas da planta' : 'Notas gerais';
+  listaDaConferencia(); legenda();
+}
+
+/** A legenda dos terrenos que a camada usa (as cores e quantas áreas). */
+function legenda() {
+  const usados = new Map();
+  for (const a of D().areas) if (a.terreno) usados.set(a.terreno, (usados.get(a.terreno) ?? 0) + 1);
+  $('t-legenda').hidden = !usados.size;
+  $('legenda').innerHTML = Object.entries(geo.TERRENOS).filter(([k]) => usados.has(k))
+    .map(([k, t]) => `<li class="leg"><span class="amostra" style="background:${t.cor}"></span><span>${esc(t.nome)} <em>${usados.get(k)}</em></span></li>`).join('');
 }
 
 /** O mundo × as áreas: refeita a cada mudança dos dados e a cada mudança do mundo. */
@@ -707,6 +743,7 @@ function conferir() {
 function listaDaConferencia() {
   const el = $('lista-conferencia');
   if (!el) return;
+  if (planta()) { el.innerHTML = '<li class="vazia">Numa planta não se confere: ela é ideia. A conferência é a do Mapa atual.</li>'; return; }
   if (!E.conferencia) { el.innerHTML = ''; return; }
   const frases = geo.frasesDaConferencia(E.conferencia, E.dados.areas);
   el.innerHTML = frases.map((f) => `<li class="conf-aviso" ${f.caixa ? `data-caixa="${f.caixa.join(',')}"` : `data-ir="area:${f.n}"`}><span class="bola conf">!</span><span>${esc(f.texto)}</span></li>`).join('')
@@ -714,29 +751,38 @@ function listaDaConferencia() {
 }
 
 function painelSel() {
-  const box = $('selecao'), o = objSel(), J = E.jogo;
+  const box = $('selecao'), o = objSel(), J = E.jogo, d = D(), pl = planta();
+  if (!o && pl) {
+    box.innerHTML = `<h3>Planta</h3>`
+      + `<label>Nome<input data-planta="nome" value="${esc(pl.nome)}"></label>`
+      + `<label class="marcar"><input type="checkbox" data-planta="base"${pl.base ? ' checked' : ''}> desenhar o mapa do jogo por baixo</label>`
+      + `<p class="info">${d.areas.length} áreas, ${d.ligacoes.length} ligações, ${d.marcas.length} marcas. Uma planta é uma IDEIA de mundo: as áreas e os números são só dela, e o jogo não muda. Dê um terreno a cada área (no painel dela) e ela se pinta como num mapa.</p>`
+      + '<div class="botoes"><button data-acao="duplicar-planta">Duplicar a planta</button><button data-acao="apagar-planta">Apagar a planta</button></div>';
+    return;
+  }
   if (!o) {
     box.innerHTML = '<p class="dica">Clique numa área, numa ligação ou numa marca para editar. Para criar, use <b>Área</b> (A), <b>Ligação</b> (L) ou <b>Marca</b> (M), no alto.</p>'
       + (J ? `<p class="info">O mapa de hoje: ${J.colunas} × ${J.linhas} células (${J.colunas * CELL} × ${J.linhas * CELL} m). O norte é para cima.</p>` : '');
     return;
   }
-  const areasOrd = [...E.dados.areas].sort((a, b) => a.n - b.n);
+  const areasOrd = [...d.areas].sort((a, b) => a.n - b.n);
   if (E.sel.tipo === 'area') {
     const b = geo.caixa(o.pontos);
-    const ligs = E.dados.ligacoes.filter((l) => l.de === o.n || l.para === o.n).map((l) => {
-      const [ld, lp] = geo.ladosDaLigacao(l, E.dados.areas), sai = l.de === o.n, outra = sai ? l.para : l.de, lado = sai ? ld : lp;
+    const ligs = d.ligacoes.filter((l) => l.de === o.n || l.para === o.n).map((l) => {
+      const [ld, lp] = geo.ladosDaLigacao(l, d.areas), sai = l.de === o.n, outra = sai ? l.para : l.de, lado = sai ? ld : lp;
       return `${l.id}: ${l.sentido === 'ida' ? (sai ? 'vai para' : 'vem de') : 'liga com'} a área ${outra ?? '?'}${lado ? `, ${fraseDoLado(lado)} desta` : ''}`;
     });
     box.innerHTML = `<h3>Área <input type="number" min="1" step="1" data-campo="n" value="${o.n}" title="O número da área. Um número que já existe troca as duas."></h3>`
       + `<label>Nome<input data-campo="nome" value="${esc(o.nome)}" placeholder="ex.: Vila do Porto"></label>`
       + `<label>Estado<select data-campo="estado"><option value="existe"${o.estado === 'existe' ? ' selected' : ''}>já existe no jogo</option><option value="planejada"${o.estado === 'planejada' ? ' selected' : ''}>planejada</option></select></label>`
+      + `<label>Terreno<select data-campo="terreno"><option value="">(nenhum: só o contorno, o chão de baixo aparece)</option>${Object.entries(geo.TERRENOS).map(([k, t]) => `<option value="${k}"${o.terreno === k ? ' selected' : ''}>${esc(t.nome)}</option>`).join('')}</select></label>`
       + `<label>Cor <input type="color" data-campo="cor" value="${o.cor}"></label>`
       + `<label>Notas<textarea data-campo="notas" rows="6" placeholder="O que tem aqui, quem mora, o que o jogador faz…">${esc(o.notas)}</textarea></label>`
       + `<p class="info">Linhas ${Math.ceil(b[0])} a ${Math.floor(b[2])}, colunas ${Math.ceil(b[1])} a ${Math.floor(b[3])} · cerca de ${Math.round((b[3] - b[1]) * CELL)} × ${Math.round((b[2] - b[0]) * CELL)} m · ${o.pontos.length} cantos</p>`
       + (ligs.length ? `<p class="info">${ligs.map(esc).join('<br>')}</p>` : '')
       + '<div class="botoes"><button data-acao="centrar">Centrar</button><button data-acao="apagar">Apagar a área</button></div>';
   } else if (E.sel.tipo === 'lig') {
-    const [ld, lp] = geo.ladosDaLigacao(o, E.dados.areas);
+    const [ld, lp] = geo.ladosDaLigacao(o, d.areas);
     const opcoes = (v) => '<option value="">(nenhuma)</option>' + areasOrd.map((a) => `<option value="${a.n}"${a.n === v ? ' selected' : ''}>${a.n} · ${esc(a.nome || 'sem nome')}</option>`).join('');
     const frase = `${o.de ? `Sai da área ${o.de} ${fraseDoLado(ld)}` : 'Começa fora de qualquer área'} e ${o.para ? `chega à área ${o.para} ${fraseDoLado(lp)}` : 'termina fora de qualquer área'}${o.sentido === 'ida' ? ' (só nesse sentido)' : ' (nos dois sentidos)'}.`;
     box.innerHTML = `<h3>Ligação ${o.id}</h3>`
@@ -747,7 +793,7 @@ function painelSel() {
       + `<p class="info">${esc(frase)}</p>`
       + '<div class="botoes"><button data-acao="inverter">Inverter</button><button data-acao="centrar">Centrar</button><button data-acao="apagar">Apagar</button></div>';
   } else {
-    const a = geo.areaEm(o.em, E.dados.areas);
+    const a = geo.areaEm(o.em, d.areas);
     box.innerHTML = `<h3>Marca ${o.id}</h3>`
       + `<label>Texto<textarea data-campo="texto" rows="4" placeholder="O que é este ponto?">${esc(o.texto)}</textarea></label>`
       + `<p class="info">Linha ${o.em[0]} · coluna ${o.em[1]} (x ${Math.round(o.em[1] * CELL)} m, z ${Math.round(o.em[0] * CELL)} m)${a ? ` — dentro da área ${a.n}${a.nome ? ` (${esc(a.nome)})` : ''}` : ''}</p>`
@@ -758,9 +804,9 @@ function painelSel() {
 function renumerar(a, novo) {
   if (!Number.isInteger(novo) || novo < 1 || novo === a.n) { painelSel(); return; }
   antes();
-  const velho = a.n, outra = E.dados.areas.find((x) => x.n === novo);
+  const velho = a.n, d = D(), outra = d.areas.find((x) => x.n === novo);
   if (outra) outra.n = velho;
-  for (const l of E.dados.ligacoes) {
+  for (const l of d.ligacoes) {
     for (const k of ['de', 'para']) {
       if (outra && l[k] === novo) l[k] = velho;
       else if (l[k] === velho) l[k] = novo;
@@ -774,11 +820,12 @@ function apagarSel() {
   const o = objSel();
   if (!o) return;
   antes();
+  const d = D();
   if (E.sel.tipo === 'area') {
-    E.dados.areas = E.dados.areas.filter((a) => a !== o);
-    for (const l of E.dados.ligacoes) { if (l.de === o.n) l.de = null; if (l.para === o.n) l.para = null; }
-  } else if (E.sel.tipo === 'lig') E.dados.ligacoes = E.dados.ligacoes.filter((l) => l !== o);
-  else E.dados.marcas = E.dados.marcas.filter((m) => m !== o);
+    d.areas = d.areas.filter((a) => a !== o);
+    for (const l of d.ligacoes) { if (l.de === o.n) l.de = null; if (l.para === o.n) l.para = null; }
+  } else if (E.sel.tipo === 'lig') d.ligacoes = d.ligacoes.filter((l) => l !== o);
+  else d.marcas = d.marcas.filter((m) => m !== o);
   E.sel = null;
   mudou();
 }
@@ -788,6 +835,36 @@ function apagarCanto(i) {
   antes();
   o.pontos.splice(i, 1);
   mudou({ painel: false });
+}
+
+// ---------- as plantas ----------
+
+/** O seletor do alto: o mapa atual ou uma das plantas. */
+function seletor() {
+  const el = $('vendo');
+  el.innerHTML = '<option value="">Mapa atual (o jogo)</option>'
+    + E.dados.plantas.map((p) => `<option value="${esc(p.id)}">Planta: ${esc(p.nome)}</option>`).join('');
+  el.value = E.vendo ?? '';
+}
+/** Passa a ver (e a editar) o mapa atual (id vazio) ou uma planta. */
+function ver(id) {
+  E.vendo = id || null;
+  try { localStorage.setItem('mapa-conceito:vendo', E.vendo ?? ''); } catch { /* sem espaço */ }
+  E.sel = null; E.rascunho = null; E.previa = null;
+  seletor(); aplicarCamadas(); desenhar(); listas(); painelSel();
+  if (E.jogo) enquadrar();
+}
+/** Uma planta nova, COPIANDO o que está na tela (o mapa atual ou a planta vista): é o jeito de começar a mexer. */
+function novaPlanta() {
+  antes();
+  const de = D(), pl = planta(), usados = new Set(E.dados.plantas.map((p) => p.id));
+  const nome = pl ? `${pl.nome} (cópia)` : `Planta ${E.dados.plantas.length + 1}`;
+  const copia = JSON.parse(JSON.stringify({ areas: de.areas, ligacoes: de.ligacoes, marcas: de.marcas }));
+  const nova = { id: geo.idDaPlanta(nome, usados), nome, base: pl ? pl.base : true, notas: pl ? pl.notas : '', ...copia };
+  E.dados.plantas.push(nova);
+  ver(nova.id);
+  mudou();
+  $('selecao').querySelector('[data-planta="nome"]')?.select?.();
 }
 
 // ---------- criar ----------
@@ -818,25 +895,25 @@ function terminarRascunho() {
 }
 function criarArea(pontos) {
   antes();
-  const n = geo.proximoNumero(E.dados.areas);
-  E.dados.areas.push({ n, nome: '', estado: 'planejada', cor: CORES_NOVAS[(n - 1) % CORES_NOVAS.length], pontos, notas: '' });
+  const n = geo.proximoNumero(D().areas);
+  D().areas.push({ n, nome: '', estado: 'planejada', terreno: '', cor: CORES_NOVAS[(n - 1) % CORES_NOVAS.length], pontos, notas: '' });
   E.sel = { tipo: 'area', id: n };
   ferramenta('mover'); mudou();
   $('selecao').querySelector('[data-campo="nome"]')?.focus();
 }
 function criarLigacao(pontos) {
   antes();
-  const de = geo.areaEm(pontos[0], E.dados.areas)?.n ?? null, para = geo.areaEm(pontos[pontos.length - 1], E.dados.areas)?.n ?? null;
-  const lig = { id: geo.proximaLigacao(E.dados.ligacoes), de, para, sentido: 'duplo', pontos, texto: '' };
-  E.dados.ligacoes.push(lig);
+  const d = D(), de = geo.areaEm(pontos[0], d.areas)?.n ?? null, para = geo.areaEm(pontos[pontos.length - 1], d.areas)?.n ?? null;
+  const lig = { id: geo.proximaLigacao(d.ligacoes), de, para, sentido: 'duplo', pontos, texto: '' };
+  d.ligacoes.push(lig);
   E.sel = { tipo: 'lig', id: lig.id };
   ferramenta('mover'); mudou();
   $('selecao').querySelector('[data-campo="texto"]')?.focus();
 }
 function criarMarca(q) {
   antes();
-  const m = { id: geo.proximaLetra(E.dados.marcas), em: q, texto: '' };
-  E.dados.marcas.push(m);
+  const m = { id: geo.proximaLetra(D().marcas), em: q, texto: '' };
+  D().marcas.push(m);
   E.sel = { tipo: 'marca', id: m.id };
   ferramenta('mover'); mudou();
   $('selecao').querySelector('[data-campo="texto"]')?.focus();
@@ -948,7 +1025,7 @@ function soltar(ev, cancelou = false) {
     // a ponta de uma ligação levada para dentro de outra área: a ligação passa a ser dela
     const o = objSel();
     if (a.tipo === 'canto' && E.sel?.tipo === 'lig' && o && (a.idx === 0 || a.idx === o.pontos.length - 1)) {
-      const ar = geo.areaEm(o.pontos[a.idx], E.dados.areas);
+      const ar = geo.areaEm(o.pontos[a.idx], D().areas);
       if (ar) o[a.idx === 0 ? 'de' : 'para'] = ar.n;
     }
     mudou();
@@ -999,14 +1076,18 @@ setInterval(() => { if (!document.hidden) vigiarMundo(); }, 10000);
 
 // o painel: campos de texto mudam ao digitar; número, listas e botões ao confirmar
 $('selecao').addEventListener('input', (ev) => {
-  const el = ev.target, campo = el.dataset?.campo, o = objSel();
+  const el = ev.target, pl = planta();
+  if (el.dataset?.planta === 'nome' && pl) { antes(`planta:${pl.id}:nome`); pl.nome = el.value; mudou({ painel: false }); return; }
+  const campo = el.dataset?.campo, o = objSel();
   if (!campo || !o || campo === 'n' || el.tagName === 'SELECT') return;
   antes(`campo:${E.sel.tipo}:${E.sel.id}:${campo}`);
   o[campo] = el.value;
   mudou({ painel: false });
 });
 $('selecao').addEventListener('change', (ev) => {
-  const el = ev.target, campo = el.dataset?.campo, o = objSel();
+  const el = ev.target, pl = planta();
+  if (el.dataset?.planta === 'base' && pl) { antes(); pl.base = el.checked; aplicarCamadas(); mudou(); return; }
+  const campo = el.dataset?.campo, o = objSel();
   if (!campo || !o) return;
   if (campo === 'n') { renumerar(o, Number(el.value)); return; }
   if (el.tagName !== 'SELECT') return;
@@ -1015,7 +1096,18 @@ $('selecao').addEventListener('change', (ev) => {
   mudou();
 });
 $('selecao').addEventListener('click', (ev) => {
-  const acao = ev.target.closest('[data-acao]')?.dataset.acao, o = objSel();
+  const botao = ev.target.closest('[data-acao]'), acao = botao?.dataset.acao, o = objSel(), pl = planta();
+  if (acao === 'duplicar-planta' && pl) { novaPlanta(); return; }
+  if (acao === 'apagar-planta' && pl) {
+    // dois cliques: o primeiro só pergunta (e o Ctrl+Z ainda a traz de volta)
+    if (botao.dataset.certeza !== '1') {
+      botao.dataset.certeza = '1'; botao.textContent = 'Clique de novo para apagar';
+      setTimeout(() => { if (botao.isConnected) { botao.dataset.certeza = ''; botao.textContent = 'Apagar a planta'; } }, 3000);
+      return;
+    }
+    antes(); E.dados.plantas = E.dados.plantas.filter((p) => p !== pl); ver(null); mudou();
+    return;
+  }
   if (!acao || !o) return;
   if (acao === 'apagar') apagarSel();
   else if (acao === 'centrar') centrar(o);
@@ -1032,7 +1124,7 @@ for (const id of ['lista-areas', 'lista-ligacoes', 'lista-marcas', 'lista-confer
     centrar(objSel());
   });
 }
-$('notas').addEventListener('input', (ev) => { antes('notas'); E.dados.notas = ev.target.value; mudou({ painel: false }); });
+$('notas').addEventListener('input', (ev) => { antes(`notas:${E.vendo ?? ''}`); D().notas = ev.target.value; mudou({ painel: false }); });
 $('camadas-opcoes').addEventListener('change', (ev) => {
   const k = ev.target.dataset?.camada;
   if (!k) return;
@@ -1047,6 +1139,8 @@ document.addEventListener('click', (ev) => ev.target.closest?.('button')?.blur()
 $('b-desfazer').addEventListener('click', desfazer);
 $('b-refazer').addEventListener('click', refazer);
 $('b-enquadrar').addEventListener('click', () => { if (E.jogo) enquadrar(); });
+$('vendo').addEventListener('change', (ev) => ver(ev.target.value));
+$('b-planta').addEventListener('click', () => { if (E.jogo) novaPlanta(); });
 $('b-gravar').addEventListener('click', () => { clearTimeout(G.timer); gravar(); });
 $('b-baixar').addEventListener('click', () => {
   const a = document.createElement('a');

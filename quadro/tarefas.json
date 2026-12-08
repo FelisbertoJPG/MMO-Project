@@ -1,5 +1,5 @@
 {
-  "proximo": 45,
+  "proximo": 46,
   "tarefas": [
     {
       "id": "T-001",
@@ -706,6 +706,23 @@
         "o desenho de baixo acompanha o mundo sozinho: no localhost a página relê mapa.json, decor.json, mapa-logico.js e nascimentos.js ao voltar à aba e a cada 10 s, e redesenha sem recarregar",
         "as áreas não mudam sozinhas (são do dono): o chão do jogo sem área fica vermelho e aparece em \"O jogo × as áreas\"; node ferramentas/mapa-conceito/conferir.mjs diz o mesmo para o agente. Regra no CLAUDE.md: mexeu no chão do mundo, o mapa-conceito.json vai no mesmo commit",
         "Conferido: a conferência no Node (hoje \"batem\"; chão novo, área planejada com chão e área fora do lugar simulados) e a página num DOM falso (1 moinho, o mundo mudando, o clique no aviso, JSON pela metade). Não conferido no navegador de verdade"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-08"
+    },
+    {
+      "id": "T-045",
+      "titulo": "Planta da WindHills grande (lagoa até o mar, praia, cidade, ruínas, pradarias; o jardim ao lado da masmorra) e o mapa do mundo com plantas",
+      "pedido": "na lagoa do hindhills eu queria q ela se estendesse, até chegar numa praia e depois no mar profundo. Minha ideia, fazee o jardim apodrecido ficar ao lado da masmorra por hora, e editar a windhills pra ficar no desenho do mapa de moondstad [imagem] ... Faz um desenho (planta) de como podemos desenvolver o nosso similar com espaço pra tantos detalhes, e atualiza o mapa do mundo pra selecionar a planta OU o mapa atual, e poder salvar plantas",
+      "area": "mapa-e-cenario",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-08",
+      "notas": [
+        "a planta windhills-grande (no quadro/mapa-conceito.json, em plantas[]): 38 áreas em 150 × 250 células; a lagoa (11) → rio (16) → foz (17) → praia (18) → enseada (19) → mar (20) → mar profundo (21); o jardim (15) ao sul da masmorra; a baía (25) entra até a cidade portuária (24); ruínas (28 a fortaleza, 30 o farol), pradarias (23), trigais, colinas, praias, ilhota, bosque, brejo, serra, montes e pico. É proposta: o jogo não mudou",
+        "o desenho é nosso, com os ingredientes do mapa de Mondstadt que o dono mostrou (oceano, praia, ruínas, cidade, pradarias), não o contorno nem os nomes",
+        "a página: o seletor no alto (Mapa atual / cada planta), ＋ Planta (copia o que está na tela), o painel da planta (nome, desenhar o jogo por baixo, duplicar, apagar com dois cliques), o Terreno de cada área (pinta como mapa, com desenho e legenda). As plantas gravam no mesmo arquivo, sem mexer no server.js",
+        "Conferido: a planta desenhada numa foto PNG (sem buracos fora de uma lasca na borda do jardim), a ida e volta do arquivo idêntica, o mapa atual intacto e \"batem\" no conferir.mjs; a página num DOM falso (ver a planta, criar área nela, terreno, base, nome, copiar, apagar, desfazer). Não conferido no navegador de verdade"
       ],
       "atalho": false,
       "fechada": "2026-12-08"
