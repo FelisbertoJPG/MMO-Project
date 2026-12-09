@@ -11,6 +11,7 @@
 import { CELL, S as ESCALA, FOGUEIRAS_DO_MAPA, lugaresDasFogueiras } from '../js/mapa-logico.js';
 import { CHEFES, ESQUELETOS, BICHOS } from '../js/inimigos/nascimentos.js';
 import * as geo from './mapa-geo.js';
+import { pintarChao } from '../js/mapa-pintado.js';
 
 /** O código do jogo que o desenho usa (as fogueiras, os chefes, os bichos): o vigia do mundo o relê se o arquivo mudar. */
 const COD = { FOGUEIRAS_DO_MAPA, lugaresDasFogueiras, CHEFES, ESQUELETOS, BICHOS };
@@ -301,80 +302,13 @@ function ninhoDoWyrm(J) {
   return terraco.reduce((m, p) => (d(p) > d(m) ? p : m));
 }
 
-/** A altura do chão (m) em (x, z), dos pontos do relevo (bilinear, como o jogo). */
-function alturas(J) {
-  const r = J.relevo;
-  if (!r?.pontos) return () => 0;
-  const passo = r.passo ?? 2;
-  const NI = Math.ceil((J.colunas * CELL) / passo) + 3, NK = Math.ceil((J.linhas * CELL) / passo) + 3;
-  const g = new Float32Array(NI * NK);
-  for (const [k, v] of Object.entries(r.pontos)) {
-    const [i, j] = k.split(',').map(Number);
-    if (i >= 0 && j >= 0 && i < NI && j < NK && Number.isFinite(v)) g[j * NI + i] = v;
-  }
-  const H = (i, j) => (i < 0 || j < 0 || i >= NI || j >= NK ? 0 : g[j * NI + i]);
-  return (x, z) => {
-    const fi = x / passo, fj = z / passo, i = Math.floor(fi), j = Math.floor(fj), a = fi - i, b = fj - j;
-    return (H(i, j) * (1 - a) + H(i + 1, j) * a) * (1 - b) + (H(i, j + 1) * (1 - a) + H(i + 1, j + 1) * a) * b;
-  };
-}
-
 const PX = 16;   // pixels por célula na imagem do chão
-const COR_CEL = {
-  '#': [52, 47, 41], '.': [150, 143, 130], ',': [140, 110, 75], c: [118, 110, 98], X: [152, 98, 82],
-  f: [116, 158, 84], a: [170, 160, 140], e: [198, 184, 152],
-};
-const COR_DA_ZONA = { jardim: [100, 108, 60] };
 let urlDoChao = null;
 
-/** A imagem do chão: a cor de cada célula; no ar livre, o relevo (sombra e curvas de 1 m) e a água. */
+/** A imagem do chão (a pintura é a do jogo, js/mapa-pintado.js): a cor de cada célula; no ar livre, o relevo e a água. */
 function montarChao() {
-  const J = E.jogo, W = J.colunas * PX, H = J.linhas * PX, m = CELL / PX;
-  const cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
-  const ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), px = img.data;
-  const alt = alturas(J);
-  const h = new Float32Array(W * H), livre = new Uint8Array(W * H);
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const ch = J.ch(Math.floor(y / PX), Math.floor(x / PX)), i = y * W + x;
-      if (ch === 'f') { livre[i] = 1; h[i] = alt((x + 0.5) * m - CELL / 2, (y + 0.5) * m - CELL / 2); }
-    }
-  }
-  const luz = [-1, 1.4, -1], nl = Math.hypot(...luz);
-  const plano = luz[1] / nl;
-  const relevo = E.camadas.relevo;
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const l = Math.floor(y / PX), c = Math.floor(x / PX), ch = J.ch(l, c), i = y * W + x, o = i * 4;
-      let cor = COR_CEL[ch] ?? [190, 40, 190], f = 1;
-      if (ch === 'f') {
-        const zona = J.zonas.find((z) => l >= z.area[0][0] && l <= z.area[1][0] && c >= z.area[0][1] && c <= z.area[1][1]);
-        if (zona && COR_DA_ZONA[zona.nome]) cor = COR_DA_ZONA[zona.nome];
-        const hh = h[i];
-        const viz = (j) => (livre[j] ? h[j] : hh);
-        if (relevo) {
-          const dx = ((x + 1 < W ? viz(i + 1) : hh) - (x > 0 ? viz(i - 1) : hh)) / (2 * m) * 2;
-          const dz = ((y + 1 < H ? viz(i + W) : hh) - (y > 0 ? viz(i - W) : hh)) / (2 * m) * 2;
-          const n = Math.hypot(dx, 1, dz);
-          f = Math.min(1.3, Math.max(0.55, ((-dx * luz[0] + luz[1] - dz * luz[2]) / (n * nl)) / plano));
-          f *= 0.94 + Math.min(hh, 10) * 0.012;
-          if ((x + 1 < W && livre[i + 1] && Math.floor(h[i + 1]) !== Math.floor(hh)) || (y + 1 < H && livre[i + W] && Math.floor(h[i + W]) !== Math.floor(hh))) f *= 0.86;
-        }
-        const wx = (x + 0.5) * m - CELL / 2, wz = (y + 0.5) * m - CELL / 2;
-        for (const a of J.agua) {
-          const [x0, z0, x1, z1] = a.caixa ?? [];
-          if (wx >= x0 && wx <= x1 && wz >= z0 && wz <= z1 && hh < (a.nivel ?? 0)) {
-            cor = a.turva ? [84, 94, 50] : [68, 126, 176];
-            f = 1 - Math.min((a.nivel ?? 0) - hh, 2) * 0.12;
-            break;
-          }
-        }
-      }
-      px[o] = Math.min(255, cor[0] * f); px[o + 1] = Math.min(255, cor[1] * f); px[o + 2] = Math.min(255, cor[2] * f); px[o + 3] = 255;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
+  const J = E.jogo;
+  const cv = pintarChao(J, { px: PX, relevo: E.camadas.relevo });
   const im = $('chao');
   im.setAttribute('x', -0.5); im.setAttribute('y', -0.5);
   im.setAttribute('width', J.colunas); im.setAttribute('height', J.linhas);

@@ -21,6 +21,7 @@ import { Online } from './rede/online.js';
 import { MAX_LETRAS } from './rede/mensagens.js';
 import { SalaUI } from './salaui.js';
 import { ArvoreUI } from './arvore.js';
+import { MapaDoJogo } from './mapa-do-jogo.js';
 import { ligarAoVivo } from './ao-vivo.js';
 import { Voz } from './rede/voz.js';
 import { VozUI } from './vozui.js';
@@ -171,6 +172,7 @@ class Game {
     this.telaPerfis = new TelaPerfis(this);
     this.salaUI = new SalaUI(this);
     this.arvore = new ArvoreUI(this);   // a árvore de habilidades (tecla K)
+    this.mapa = new MapaDoJogo(this);   // o mapa do mundo (tecla M)
     ligarAoVivo(this);                  // o balanceamento (assets/balanco.json) e, no local, o Editor de Árvore ao vivo
     // o chat de voz com quem está junto (rede/voz.js; as opções ficam no menu de pausa)
     this.voz = new Voz(this);
@@ -1229,6 +1231,7 @@ class Game {
     if (kind === 'pause') { this.mostrarCoordenadas(); this.marcarGraficos(); this.telaDaPausa('menu'); document.getElementById('pause').classList.remove('hidden'); }
     if (kind === 'sala') this.salaUI.abrir();
     if (kind === 'habilidades') this.arvore.abrir();
+    if (kind === 'mapa') this.mapa.abrir();
     if (kind === 'aparencia') this.editorAparencia.abrir();
     if (kind === 'escrever') {
       document.getElementById('msg-writer').classList.remove('hidden');
@@ -1250,6 +1253,7 @@ class Game {
     if (this.menu === 'escrever') document.getElementById('msg-writer').classList.add('hidden');
     if (this.menu === 'sala') this.salaUI.fechar();
     if (this.menu === 'habilidades') this.arvore.fechar();
+    if (this.menu === 'mapa') this.mapa.fechar();
     if (this.menu === 'aparencia') { this.editorAparencia.fechar(); this.salvar({ nuvem: true }); }
     this.menu = null;
     document.activeElement?.blur();
@@ -1357,7 +1361,7 @@ class Game {
   }
 
   onPlayerDeath() {
-    if (this.menu === 'inventory') this.closeMenu();   // (o palco do inventário esconderia a morte)
+    if (this.menu === 'inventory' || this.menu === 'mapa') this.closeMenu();   // (o palco do inventário, ou o mapa, esconderia a morte)
     // No duelo, morrer só perde o duelo: sem mancha, sem almas perdidas
     if (this.sessao?.duelo?.fase === 'luta') return this.sessao.perdi();
     // No mundo de outro, morrer só manda de volta para casa, sem perder nada
@@ -1616,10 +1620,9 @@ class Game {
     if (this.sessao?.convite && inp.pressed('KeyY')) this.sessao.responderConvite(true);
     if (this.sessao?.convite && inp.pressed('KeyN')) this.sessao.responderConvite(false);
     if (inp.pressed('KeyO') && !p.dead) { this.openMenu('sala'); return; }
-    if (inp.pressed('KeyM') && p.state === 'free') {
-      if (this.online.mensagens) { this.openMenu('escrever'); return; }
-      this.ui.toast('Entre com uma conta (tela inicial) para deixar mensagens.');
-    }
+    // M = o MAPA (T-047). Antes o M abria "Escrever mensagem": no PC ela ficou sem tecla por ora (o dono:
+    // "a da mensagem pode ficar desligada por hora"); no celular segue no botão "Escrever"
+    if (inp.pressed('KeyM') && !p.dead) { this.openMenu('mapa'); return; }
     if ((inp.pressed('KeyI') || inp.pressed('Tab')) && !p.dead) { this.openMenu('inventory'); return; }
     if (inp.pressed('KeyK') && !p.dead) { this.openMenu('habilidades'); return; }
     if (inp.pressed('KeyC') || inp.pressed('ArrowDown') || inp.wheel > 0) this.inventory.cycleQuick(1);
@@ -1643,6 +1646,7 @@ class Game {
     else if ((this.menu === 'bonfire' || this.menu === 'pause' || this.menu === 'escrever' || this.menu === 'sala' || this.menu === 'aparencia') && inp.pressed('Escape')) this.closeMenu();
     else if (this.menu === 'sala' && inp.pressed('KeyO')) this.closeMenu();
     else if (this.menu === 'habilidades' && (inp.pressed('KeyK') || inp.pressed('Escape'))) this.closeMenu();
+    else if (this.menu === 'mapa' && (inp.pressed('KeyM') || inp.pressed('Escape'))) this.closeMenu();
   }
 
   loop() {
@@ -1734,6 +1738,7 @@ class Game {
     else if (this.camera.view?.enabled) this.camera.clearViewOffset();   // (o painel tirava a imagem do meio)
     this.toque?.update();
     this.graficos.update();
+    if (this.menu === 'mapa') this.mapa.desenhar();   // (a tela do M: a seta e os outros andam no Mundo online)
     this.ui.update(dt);
     this.input.endFrame();
     M?.fase('interface');

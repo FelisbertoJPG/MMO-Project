@@ -250,6 +250,17 @@
     <div class="hint">[K / Esc] Fechar · roda do mouse: aproximar · arrastar: mover</div>
   </div>
 
+  <!-- O mapa do mundo (js/mapa-do-jogo.js; tecla M) -->
+  <div id="mapa-jogo" class="overlay hidden">
+    <div class="panel mapa-panel">
+      <div class="mapa-topo"><h2>Mapa</h2><span class="mapa-dica">[M / Esc] Fechar · Roda: aproximar · Arraste para mover</span></div>
+      <div class="mapa-janela">
+        <canvas></canvas>
+        <div class="mapa-zoom"><button data-z="mais" title="Aproximar">+</button><button data-z="menos" title="Afastar">−</button><button data-z="tudo">Ver tudo</button><button data-z="voce">Você</button></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Menu da fogueira -->
   <div id="bonfire-menu" class="overlay hidden">
     <div class="panel bonfire-panel">
@@ -434,7 +445,7 @@
           <div><b>R</b> usar item</div><div><b>C</b> trocar item</div>
           <div><b>T</b> tocha</div><div><b>I</b> inventário</div>
           <div><b>K</b> habilidades</div><div><b>← / →</b> trocar arma</div>
-          <div><b>M</b> mensagem no chão</div><div><b>O</b> multijogador</div>
+          <div><b>M</b> mapa</div><div><b>O</b> multijogador</div>
           <div><b>Enter</b> chat</div><div><b class="voz-tecla-nome">V</b> falar (voz)</div>
           <div><b>Esc</b> menu</div><div><b>F3</b> desempenho</div>
         </div>

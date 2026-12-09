@@ -1,5 +1,5 @@
 {
-  "proximo": 47,
+  "proximo": 48,
   "tarefas": [
     {
       "id": "T-001",
@@ -740,6 +740,23 @@
         "jardim.mjs: o mesmo desenho girado 90° ao sul da masmorra; a hidra (126, 238) e a fogueira (114, 158) foram junto",
         "mapa conceitual: o atual segue a planta (11, 13, 15–19, 22), o de antes virou a planta Mapa antigo; conferir.mjs: batem; npm test: 36",
         "não conferido no jogo rodando nem o desempenho; Editor de Mundo com 58 linhas não conferido"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-08"
+    },
+    {
+      "id": "T-047",
+      "titulo": "O mapa dentro do jogo: a tecla M abre o mapa do mundo com a posição do jogador",
+      "pedido": "agora implementa o mapa dentro de jogo, onde apero M e vejo ele, e consigo ver a posição do player no mapa",
+      "area": "interface-e-celular",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-08",
+      "notas": [
+        "js/mapa-do-jogo.js: a tela do M (chão, nomes das áreas, fogueiras, outros jogadores e a seta); botão Mapa no celular",
+        "js/mapa-pintado.js: a pintura do chão, agora a mesma do quadro (o mar fundo azul e a areia da praia)",
+        "o M não escreve mais mensagem no PC (o dono: desligada por hora); no celular segue no botão Escrever",
+        "conferido em Node (página de mentira) e a pintura em PNG; o jogo no Chrome não foi conferido"
       ],
       "atalho": false,
       "fechada": "2026-12-08"

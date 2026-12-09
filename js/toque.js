@@ -11,7 +11,7 @@
  *   • o resto da tela: arrastar gira a câmera;
  *   • canto de baixo à direita: os botões de combate (Atacar, Forte, Rolar —
  *     segurar corre —, Defender, Mira, Usar) e o "E" quando há o que interagir;
- *   • em cima, ao lado das almas: menu, inventário, grupo (sala), chat, escrever;
+ *   • em cima, ao lado das almas: menu, inventário, habilidades, mapa, grupo (sala), chat, escrever;
  *   • a cruz dos itens também se toca: embaixo troca o item, à esquerda acende
  *     ou guarda a tocha, à direita troca a arma (a próxima das três vagas; por
  *     isso esses três não têm botão próprio).
@@ -54,6 +54,7 @@ const BOTOES = [
   { id: 'menu', rotulo: '☰', titulo: 'Menu', lugar: 'topo', acao: (g) => g.openMenu('pause') },
   { id: 'inventario', rotulo: 'Itens', tecla: 'KeyI', lugar: 'topo' },
   { id: 'habilidades', rotulo: 'Habilidades', tecla: 'KeyK', lugar: 'topo' },
+  { id: 'mapa', rotulo: 'Mapa', tecla: 'KeyM', lugar: 'topo' },
   { id: 'sala', rotulo: 'Grupo', tecla: 'KeyO', lugar: 'topo' },
   { id: 'chat', rotulo: 'Chat', lugar: 'topo', acao: (g) => g.online.chat?.abrirEscrita() ?? g.ui.toast('Entre com uma conta para usar o chat.') },
   { id: 'mensagem', rotulo: 'Escrever', lugar: 'topo', acao: (g) => (g.online.mensagens ? g.openMenu('escrever') : g.ui.toast('Entre com uma conta para deixar mensagens.')) },
