@@ -8,7 +8,8 @@
  *  • `corDoChao(world, x, z, alvo)` — A COR DO TERRENO num ponto: a grama do `decor.json`
  *    com manchas amareladas (ruído largo), variação fina, mais escura junto à rocha e mais
  *    clara e amarela nos campos (as WindHills). O CHÃO (`buildGrass`, cor por vértice) e o
- *    CAPIM (a cor de cada touceira) usam esta mesma conta: o pé do capim some no chão.
+ *    CAPIM (a cor de cada touceira) usam esta mesma conta: o pé do capim some no chão. A encosta
+ *    íngreme (o paredão dos rochedos, T-049) é ROCHA cinza-azulada, em camadas pela altura.
  */
 import * as THREE from 'three';
 import { Assets } from './assets.js';
@@ -31,6 +32,8 @@ const _areia = new THREE.Color(0xe6d9a8), _areiaMolhada = new THREE.Color(0xbfd7
 // o JARDIM APODRECIDO (07/12/2026; a zona `jardim` do mapa.json): musgo escuro e LAMA no lugar da grama e da areia
 const _musgo = new THREE.Color(0x404726), _musgoEscuro = new THREE.Color(0x272d18), _seco = new THREE.Color(0x5a5228), _lama = new THREE.Color(0x4a3a26), _lamaMolhada = new THREE.Color(0x2b2519);
 const _jardim = new THREE.Color();
+// o PAREDÃO (09/12/2026, T-049): a encosta íngreme é rocha, não grama
+const _rocha = new THREE.Color(0x8e959b), _rochaEscura = new THREE.Color(0x676d74), _rochaClara = new THREE.Color(0xb4b7b3), _pedra = new THREE.Color();
 let baseGrama = null;
 
 /**
@@ -64,6 +67,15 @@ export function corDoChao(world, x, z, alvo = new THREE.Color()) {
   // junto à rocha (a borda do mapa): mais escuro, como sob as árvores
   if (world?.pertoDaRocha?.(x, z, 3)) alvo.lerp(_escuro, 0.3);
   alvo.multiplyScalar(0.92 + fino * 0.16);
+  // o PAREDÃO: onde o relevo fica íngreme, a grama vira ROCHA — em camadas pela altura (faixas mais
+  // claras e mais escuras), começando a 0,7 m por metro e toda rocha a 1,25 (o paredão barra a 1,4)
+  const incl = world?.inclinacaoEm ? world.inclinacaoEm(x, z) : 0;
+  if (incl > 0.7) {
+    const y = world.relevoEm(x, z), u = Math.min(1, (incl - 0.7) / 0.55);
+    _pedra.copy(_rocha).lerp(_rochaEscura, ruido(y / 2.6 + x / 31, z / 31 - y / 9) * 0.8)
+      .lerp(_rochaClara, Math.max(0, ruido(x / 5 + y / 4, z / 5) - 0.6) * 1.5).multiplyScalar(0.9 + fino * 0.2);
+    alvo.lerp(_pedra, u * u * (3 - 2 * u));
+  }
   // os CAMINHOS: terra batida (com manchas mais escuras), a borda virando grama
   const caminho = caminhoEm(world, x, z);
   if (caminho > 0.01) alvo.lerp(_base.copy(_terra).lerp(_terraEscura, ruido(x / 2.3, z / 2.3) * 0.6), Math.min(1, caminho * 1.15));

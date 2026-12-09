@@ -12,7 +12,7 @@
  * crescem na mesma proporção — SEM DEGRAU desde 19/10/2026 (ver `ventoENormal` e `update`).
  * O vento é do shader (a ponta anda numa onda que corre pelo
  * mundo; o pé fica parado) e não custa CPU. Sobe o relevo (`alturaChao`); não nasce sobre
- * peça que não é natureza (`podeCapim`) nem nos caminhos de terra (`caminhoEm`).
+ * peça que não é natureza (`podeCapim`), nos caminhos de terra (`caminhoEm`) nem na encosta de rocha (`inclinacaoEm`).
  *
  * A densidade vem da qualidade gráfica (`capim` em graficos.js → `passo`): no Baixo, nenhum.
  * Sem sombra. (Até a 2026-10-11.6 o tapete era só das WindHills, e o resto do ar livre tinha
@@ -172,6 +172,8 @@ export class Capim {
       if (w.fundoDaAgua(pos.x, pos.z) > -0.44 + sorte * 0.14) continue;
       // nem na LAMA do Jardim Apodrecido (a borda rareia)
       if (lamaEm(w, pos.x, pos.z) > 0.3 + sorte * 0.4) continue;
+      // nem na encosta de ROCHA (o paredão dos rochedos, T-049; a borda rareia)
+      if (w.inclinacaoEm && w.inclinacaoEm(pos.x, pos.z) > 0.75 + sorte * 0.35) continue;
       pos.y = w.alturaChao(pos) - 0.02;
       m.compose(pos, q.setFromEuler(e), s.set(larg, alt, larg));
       m.toArray(mats, i * 16);

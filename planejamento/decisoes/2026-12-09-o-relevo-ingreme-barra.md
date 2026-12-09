@@ -1,0 +1,33 @@
+# O relevo íngreme barra (o paredão), e os rochedos da costa seguem o clima das fotos, não o lugar
+
+- **Data:** 2026-12-09 · **Commit:** T-049 · **Área:** `mapa-e-cenario`
+- **Decidido:**
+  - **o relevo mais íngreme que 1,4 m por metro (~54°) BARRA como parede** (`INCLINACAO_PAREDAO`, `montarParedoes` e `sairDoParedao` no `js/mapa-logico.js`). Até aqui "o relevo ergue, não barra": só as peças com colisão barravam. Junto:
+    - a câmera não atravessa o morro (`fracaoAteOMorro`);
+    - o teto do ar livre acompanha o relevo;
+    - a encosta íngreme é pintada de rocha (`corDoChao`, a pintura do mapa) e não tem capim;
+  - **as Colinas da Costa (22) viraram ROCHEDOS** de 28 a 61 m, no `ferramentas/cenarios/costa.mjs`:
+    - o Mirante, com a rampa, a trilha, a vista e a árvore;
+    - o Rochedo do Sul;
+    - o do Oeste, a Agulha e o Lajedo;
+  - o dono mostrou duas fotos de outro jogo: uma árvore gigante com paredões atrás e a vista do alto de um vale. Delas se tira o CLIMA:
+    - paredões muito mais altos que as árvores;
+    - o alto verde com árvores;
+    - as plataformas no meio do paredão;
+    - o vale que corre entre os paredões, visto de cima;
+  - o lugar delas não se refaz: nem a árvore gigante com a estátua, nem o contorno do vale.
+- **Por quê:**
+  - o dono: "pra treinar: faz esse cenario, são colinas ingrimis muito maiores que as arvores, pode simular na 22 esse cenario. E o cenario impactante que eu comentei é esse";
+  - um paredão de 50 m que se sobe andando não é paredão. Pôr pedras com colisão em todo o pé e em toda a beira daria centenas de círculos, e o `avoid` dos inimigos percorre todos. A grade de paredão é feita uma vez e consultada em tempo constante, no jogo e no servidor (é o mapa lógico);
+  - a câmera só via as paredes da grade: encostado no rochedo, ela pulava para o alto dele. E o teto fixo de 40 m a prendia abaixo do jogador no alto;
+  - copiar o lugar das fotos seria refazer a fase de outro jogo (a mesma regra da decisão de 08/12/2026, `2026-12-08-colinas-desenhadas-sem-copiar.md`).
+- **Descartado:**
+  - **pedras com colisão no pé e na beira de cada paredão**, no lugar da regra: são caras no `avoid` e vazam entre uma e outra. Ficaram só como desenho no pé;
+  - **um limite de inclinação no andar do jogador** (escorregar, cair): mudaria o movimento, os inimigos e o passo do servidor de uma vez. A grade de paredão é a mesma colisão de sempre;
+  - **paredões mais a prumo** (5 a 7,5 m por metro): a grade de 2 m dos `pontos` os desenha em dentes. Ficou 3 a 4,5.
+- **O que muda:**
+  - o mapa lógico tem `paredao`, `ehParedao`, `sairDoParedao`, `inclinacaoEm` e `fracaoAteOMorro`;
+  - o `resolve` empurra para fora do paredão;
+  - o passo do servidor ainda NÃO confere o paredão (base `migracao-servidor`);
+  - esculpir no editor uma encosta de mais de ~54° faz uma parede;
+  - as bases `mapa-e-cenario` ("O PAREDÃO", "OS ROCHEDOS"), `interface-e-celular` (a câmera), `ceu-capim-e-chao` (a rocha) e `migracao-servidor` trazem o detalhe.

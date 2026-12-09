@@ -18,6 +18,8 @@ export const COR_CEL = {
 };
 /** O chão de uma zona de clima com cor própria. */
 export const COR_DA_ZONA = { jardim: [100, 108, 60] };
+/** A encosta íngreme (o paredão dos rochedos, T-049): rocha, como o jogo a pinta (`corDoChao`). */
+const COR_DA_ROCHA = [142, 148, 152];
 /** O mar fundo: é ROCHA na grade (não se anda, T-046), mas o jogo desenha a água por cima dele. */
 const COR_DO_FUNDO = [44, 92, 140];
 
@@ -80,6 +82,9 @@ export function pintarChao(J, { px = 16, relevo = true } = {}) {
           f = Math.min(1.3, Math.max(0.55, ((-dx * luz[0] + luz[1] - dz * luz[2]) / (n * nl)) / plano));
           f *= 0.94 + Math.min(hh, 10) * 0.012;
           if ((x + 1 < W && livre[i + 1] && Math.floor(h[i + 1]) !== Math.floor(hh)) || (y + 1 < H && livre[i + W] && Math.floor(h[i + W]) !== Math.floor(hh))) f *= 0.86;
+          // a encosta íngreme é rocha (a inclinação: dx e dz acima são o dobro dela)
+          const incl = Math.hypot(dx, dz) / 2;
+          if (incl > 0.7) { const u = Math.min(1, (incl - 0.7) / 0.55), t = u * u * (3 - 2 * u); cor = cor.map((v, j) => v + (COR_DA_ROCHA[j] - v) * t); }
         }
         for (const a of agua) {
           const [x0, z0, x1, z1] = a.caixa ?? [];

@@ -3,7 +3,8 @@
 // das ruínas do platô, o rio se abre na FOZ (17), a foz encontra a ENSEADA (19), a PRAIA DO VENTO (18)
 // corre da foz pela enseada e desce a costa leste, e as COLINAS DA COSTA (22) ficam entre a WindHills e a
 // praia. A base é de 08/12/2026 (T-046); as COLINAS (22) ganharam desenho de verdade no mesmo dia (T-048: o
-// promontório com a falésia e a árvore do topo, os morros, o vale com o riacho em degraus e a trilha em curvas).
+// vale com o riacho em degraus e a trilha) e, em 09/12/2026 (T-049), os ROCHEDOS: paredões de rocha bem mais
+// altos que as árvores, o Mirante (a rampa, a vista e a árvore grande) e o Rochedo do Sul.
 //
 // Os contornos são os da planta (copiados em `PLANTA`, em [linha, coluna]); mudar a planta não muda o jogo:
 // mude aqui e rode de novo. A praia vai, por enquanto, só até a linha `PRAIA_ATE` (onde as colinas acabam).
@@ -48,28 +49,37 @@ const PLANTA = {
 };
 // o RIO: a linha do meio (m) e a meia largura — sai da lagoa (a leste dela) e corre ao pé das ruínas até a foz
 const RIO = [[458, 18, 6], [480, 16, 5.5], [505, 15.5, 5.5], [530, 15.5, 5.5], [552, 15, 5], [575, 15, 5], [598, 16.5, 6], [616, 20, 7.5], [632, 26, 10], [650, 34, 14]];
-// ---- AS COLINAS DA COSTA (22) DESENHADAS (08/12/2026, T-048; o dono: "colinas reais, com vales, subidas pras
-// colinas"). O desenho é nosso (o dono deu Mondstadt como inspiração, não como molde):
-//   - o PROMONTÓRIO, a colina alta: sobe devagar do lado da terra e acaba em FALÉSIA sobre a praia (o "uau" de
-//     chegar ao topo e ver o mar embaixo), com uma árvore grande sozinha lá em cima (`ARVORE_DO_TOPO`);
-//   - três colinas menores (`COLINAS`) e o campo ondulado entre elas;
-//   - o VALE (`VALE`), que vem do Laguinho entre as colinas e desce até a praia leste, com o RIACHO: nasce numa
+// ---- AS COLINAS DA COSTA (22): OS ROCHEDOS (09/12/2026, T-049; o dono: "são colinas íngremes muito maiores que
+// as árvores, pode simular na 22 esse cenário"). Na T-048 eram colinas macias (o promontório de 19 m); agora são
+// PAREDÕES de rocha de 26 a 54 m (as árvores têm ~11), com o alto chato e verde e, nos altos, uma plataforma no
+// meio do paredão. O relevo íngreme BARRA (o paredão, `INCLINACAO_PAREDAO` no js/mapa-logico.js) e o jogo o pinta
+// de rocha (`corDoChao`). O desenho é nosso: o dono mostrou fotos de outro jogo como clima (paredões bem mais
+// altos que as árvores; a vista do alto de um vale); não se copia o lugar (decisões de 08 e 09/12/2026).
+//   - o MIRANTE (`MIRANTE`), entre a praia e o vale: sobe devagar do oeste (a RAMPA, por onde vai a trilha) até
+//     ~46 m e cai em paredão sobre a praia, o mar e o vale; na beira sul, a VISTA e a árvore grande;
+//   - o ROCHEDO DO SUL (`SUL`): o paredão mais alto, do vale até a borda do mapa (a esconde; o alto não se vê);
+//   - o ROCHEDO DO OESTE, a AGULHA e o LAJEDO (`ROCHEDOS`): sozinhos no campo; os altos, com árvores;
+//   - o VALE (`VALE`), que vem do Laguinho entre os rochedos e desce até a praia leste, com o RIACHO: nasce numa
 //     poça e desce em DEGRAUS (uma caixa d'água por degrau, `riacho-costa-N`, com pedras em cada queda);
-//   - a TRILHA (`TRILHA`): pelo vale, na margem norte do riacho, e em curvas até o topo do promontório; um
-//     degrau cortado na encosta e as pedras de caminho (`RockPath`: o jogo pinta a terra em volta).
-const PROMONTORIO = { x: 872, z: 140, h: 19, rx: 85, rz: 100 };
-const COLINAS = [
-  { x: 702, z: 224, h: 9, rx: 42, rz: 52 },     // a do oeste, encostada no paredão
-  { x: 784, z: 270, h: 12, rx: 64, rz: 42 },    // a do sul
-  { x: 866, z: 260, h: 6, rx: 30, rz: 30 },     // o morrote junto da praia leste
+//   - as TRILHAS (`TRILHAS`): a do vale, na margem norte do riacho, até a praia leste; e a do mirante, pela
+//     rampa até a vista. Um degrau cortado no chão e as pedras de caminho (`RockPath`: o jogo pinta a terra).
+const MIRANTE = { h: 46, de: 650, ate: 805 };   // a altura sobe de x `de` a `ate` (a rampa); o pé: 4 m depois da areia e longe do vale
+const SUL = { h: 54, face: [[650, 262], [700, 276], [745, 266], [790, 256], [835, 262], [875, 266], [915, 276]] };   // o pé do paredão norte
+const ROCHEDOS = [
+  { nome: 'oeste', x: 707, z: 220, rx: 25, rz: 28, h: 38 },
+  { nome: 'agulha', x: 778, z: 236, rx: 11, rz: 11, h: 26 },
+  { nome: 'lajedo', x: 736, z: 206, rx: 13, rz: 9, h: 5 },
 ];
 // o VALE: a linha do meio [x, z, altura do fundo] (m), do Laguinho ao mar (x sempre crescendo)
 const VALE = [[624, 120, 1.4], [690, 138, 2.6], [750, 178, 2.3], [800, 213, 2.0], [845, 228, 1.0], [872, 231, 0.45], [905, 233, -0.15], [940, 234, -0.5]];
 const VALE_FUNDO = 7, VALE_LADO = 0.3;        // a meia largura do fundo chato e a subida das encostas
 const RIACHO_DE = 752, RIACHO_DEGRAU = 14, RIACHO_ATE = 870;   // a nascente (x), o comprimento de cada degrau e onde o mar (`mar-costa`) começa
-// a TRILHA (m): do Laguinho pelo vale e, em quatro curvas, ao topo do promontório
-const TRILHA = [[628, 117], [690, 131], [735, 158], [797, 195], [826, 201], [817, 154], [854, 177], [852, 142], [866, 139]];
-const ARVORE_DO_TOPO = [875, 132];
+// as TRILHAS (m): a do VALE, do Laguinho à praia leste (a margem norte do riacho), e a do MIRANTE, pela rampa até a vista
+const TRILHA_VALE = [[628, 117], [690, 132], [742, 167], [797, 205], [850, 223], [905, 227]];
+const TRILHA_MIRANTE = [[636, 118], [668, 116], [700, 116], [730, 123], [760, 128], [790, 139], [815, 155]];   // (+ a VISTA, o fim)
+// a VISTA e a ÁRVORE grande: andando para o sul a partir destes pontos do alto do mirante, até a beira do paredão
+// sobre o vale (a conta, depois dos rochedos: `naBeira`); a vista fica a 2,5 m dela, a árvore a 6
+const VISTA_DE = [829, 160], ARVORE_DE = [843, 160];
 
 // a ÁGUA (m): o rio (entre a lagoa e a foz) e o mar — o de perto (a grade fina: a beira e a espuma) e o de
 // longe (só fundo: a grade grossa), até o horizonte. As caixas não se cobrem.
@@ -205,23 +215,73 @@ for (let xa = RIACHO_DE - 4, n = 1; xa < RIACHO_ATE; xa += RIACHO_DEGRAU, n++) {
 const caixaDoRiacho = (x, z) => RIACHO.find(({ caixa: k }) => x >= k[0] && x <= k[2] && z >= k[1] && z <= k[3]);
 /** O nível da água em (x, z): o do degrau do riacho, ou o do mar/rio. */
 const nivelEm = (x, z) => caixaDoRiacho(x, z)?.nivel ?? NIVEL;
-const trechosTrilha = trechos(TRILHA);
 
 // ---- o CHÃO
 const sMax = (a, b, k) => { const t = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + (t * t * k) / 4; };
 const sMin = (a, b, k) => -sMax(-a, -b, k);
-/** Um morro: topo largo e pé macio, com a borda um pouco irregular. */
-const morro = (C, x, z) => {
-  const q = Math.hypot((x - C.x) / C.rx, (z - C.z) / C.rz) * (0.92 + 0.16 * ruido(x / 28 + 7, z / 28 - 3));
-  return q >= 1 ? 0 : C.h * sv(1 - q);
-};
-const promontorio = (x, z) => morro(PROMONTORIO, x, z);
-/** As colinas (m acima da areia): o campo ondulado, os morros e o miúdo. */
-function colinas(x, z) {
-  let h = 1.0 + 1.4 * ruido(x / 45 + 3, z / 45 - 1);
-  for (const C of [PROMONTORIO, ...COLINAS]) h = sMax(h, morro(C, x, z), 3);
-  return h + 0.9 * (ruido(x / 16 - 4, z / 16 + 2) - 0.5);
+/** O campo ondulado entre os rochedos (m acima da areia). */
+const campo = (x, z) => 1.0 + 1.4 * ruido(x / 45 + 3, z / 45 - 1) + 0.9 * (ruido(x / 16 - 4, z / 16 + 2) - 0.5);
+
+// ---- OS ROCHEDOS: `d` = a distância (m) do pé do paredão para DENTRO (negativa fora), com a borda irregular
+const irregular = (x, z, sx, sz) => 7 * (ruido(x / 24 + sx, z / 24 + sz) - 0.5) + 3 * (ruido(x / 8 - sz, z / 8 + sx) - 0.5);
+function dentroDaElipse(R, x, z) {
+  const dx = x - R.x, dz = z - R.z, rho = Math.hypot(dx, dz), q = Math.hypot(dx / R.rx, dz / R.rz);
+  return q < 1e-6 ? Math.min(R.rx, R.rz) : rho * (1 / q - 1);
 }
+const trechosFace = trechos(SUL.face);
+function zDaFace(x) {
+  for (const [a, b] of trechosFace) if (x <= b[0]) { const u = Math.max(0, (x - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * u; }
+  return SUL.face[SUL.face.length - 1][1];
+}
+const ROCHAS = [
+  // o MIRANTE: o pé 4 m depois da areia (as praias norte e leste) e, do lado do vale, de 12 m (a rampa) a 24 m (o paredão) da linha dele
+  { nome: 'mirante', s: [3, 7], H: (x) => MIRANTE.h * suave(MIRANTE.de, MIRANTE.ate, x), d: (x, z) => {
+    const [zv] = valeNoX(x), vd = valeEm(x, z).d, folga = 12 + 12 * suave(700, 800, x);
+    return Math.min(aPraia(x, z) - (BW + 4), z < zv ? vd - folga : -vd - folga);
+  } },
+  { nome: 'sul', s: [11, 2], H: () => SUL.h, d: (x, z) => Math.min(z - zDaFace(x), aPraia(x, z) - (BW + 4)) },
+  ...ROCHEDOS.map((R, n) => ({ nome: R.nome, s: [5 + n * 4, 13 - n * 3], H: () => R.h, d: (x, z) => dentroDaElipse(R, x, z) })),
+];
+/**
+ * O perfil de um rochedo, de fora para dentro (`d` m do pé do paredão; `H` a altura): o PÉ de pedras soltas
+ * (até 3 m, macio), o PAREDÃO (3 a 4,5 m de subida por metro; onde ele é baixo, menos: a rampa do mirante se
+ * anda), nos mais altos uma PLATAFORMA verde no meio, e o ALTO chato. Devolve { h (m acima do chão), zona, e }.
+ */
+function perfil(d, H, x, z) {
+  if (H <= 0.05) return { h: 0, zona: 'fora' };
+  const T = 7 + 4 * ruido(x / 19 + 2, z / 19 - 6), hT = Math.min(3, 0.08 * H);
+  if (d <= -T) return { h: 0, zona: 'fora' };
+  if (d < 0) return { h: hT * ((d + T) / T) ** 1.3, zona: 'pe' };
+  const k = Math.min(3 + 1.5 * ruido(x / 15 - 1, z / 15 + 4), Math.max(0.6, H / 6));   // (mais a prumo, a grade de 2 m o desenha em dentes)
+  const L = H > 30 ? 5 * suave(0.4, 0.62, ruido(x / 26 - 3, z / 26 + 8)) : 0;
+  const H1 = L > 0 ? H * (0.42 + 0.16 * ruido(x / 30 + 5, z / 30 - 2)) : H;
+  const W1 = (H1 - hT) / k, W2 = L > 0 ? (H - H1 - 0.6) / k : 0;
+  if (d < W1) return { h: hT + (H1 - hT) * (d / W1), zona: 'paredao' };
+  if (d < W1 + L) return { h: H1 + (0.6 * (d - W1)) / L, zona: 'plataforma' };
+  if (d < W1 + L + W2) return { h: H1 + 0.6 + (H - H1 - 0.6) * ((d - W1 - L) / W2), zona: 'paredao' };
+  const e = d - W1 - L - W2;   // o quanto já se entrou no alto
+  return { h: H + Math.min(1.5, e * 0.05) + 1.2 * (ruido(x / 13, z / 13) - 0.5) * suave(0, 6, e), zona: 'alto', e };
+}
+/** O rochedo que manda em (x, z) (o mais alto ali): { h, zona, nome, e }. */
+function rochaEm(x, z) {
+  let m = { h: 0, zona: 'fora', nome: null };
+  for (const R of ROCHAS) {
+    const H = R.H(x);
+    if (H <= 0.05) continue;
+    const p = perfil(R.d(x, z) + irregular(x, z, ...R.s), H, x, z);
+    if (p.h > m.h || (m.zona === 'fora' && p.zona !== 'fora')) m = { ...p, nome: R.nome };
+  }
+  return m;
+}
+/** O ponto da beira do alto do mirante ao sul de (x, z), recuado `recuo` m para dentro do alto. */
+function naBeira([x, z], recuo) {
+  while (rochaEm(x, z + 0.5).zona === 'alto') z += 0.5;
+  return [x, +(z - recuo).toFixed(1)];
+}
+const VISTA = naBeira(VISTA_DE, 2.5), ARVORE_DO_MIRANTE = naBeira(ARVORE_DE, 6);
+const TRILHAS = [TRILHA_VALE, [...TRILHA_MIRANTE, VISTA]].map((pts) => ({ pts, tr: trechos(pts), alt: null }));
+/** A trilha mais perto de (x, z): { d, t, T }. */
+const naTrilha = (x, z) => TRILHAS.reduce((m, T) => { const n = naLinha(T.tr, x, z); return n.d < m.d ? { ...n, T } : m; }, { d: Infinity });
 const banco = (x, z) => 0.95 * Math.max(0, ruido(x / 18 + 2, z / 18 + 5) - 0.52) / 0.48;
 function costa(x, z) {
   const r = z / CELL, c = x / CELL, s = aPraia(x, z);
@@ -229,15 +289,12 @@ function costa(x, z) {
   if (s >= 0) {
     if (s < W0) h = NIVEL - (W0 - s) * 0.09;                          // a beira, ainda dentro d'água
     else if (s < BW) h = NIVEL + (s - W0) * (0.46 / (BW - W0));        // a areia
-    else {
-      // as colinas sobem da areia em 36 m; onde o promontório chega à praia, em 6: a FALÉSIA
-      const larg = 36 - 30 * suave(3, 9, promontorio(x, z));
-      h = NIVEL + 0.46 + Math.max(0, colinas(x, z)) * suave(BW, BW + larg, s);
-    }
-    h += 3 * suave(14, 0, perto(x, z, terraBarrada, 3).d);             // sobe junto do paredão
+    else h = NIVEL + 0.46 + Math.max(0, campo(x, z)) * suave(BW, BW + 36, s);   // o campo sobe da areia em 36 m
+    h += 3 * suave(14, 0, perto(x, z, terraBarrada, 3).d);             // sobe junto do paredão da borda
     // o VALE: um fundo chato e as encostas subindo (nunca ergue o chão)
     const v = valeEm(x, z);
     if (v.d < 80) h = sMin(h, v.F + VALE_LADO * Math.max(0, v.d - VALE_FUNDO) ** 1.25, 1.5);
+    h += rochaEm(x, z).h;                                              // os ROCHEDOS, por cima
   } else {
     let fundo = 0.54 + 0.03 * -s;
     if (em(17, r, c)) fundo = Math.min(fundo, 0.8) - banco(x, z);      // a foz: rasa, com bancos de areia
@@ -268,34 +325,37 @@ function margem(x, z, i, k) {
     antes = a.nivel;
   }
 }
-// a altura da TRILHA ao longo dela: o chão (com o vale) a cada 2 m, alisado — a subida fica por igual
-const alturasTrilha = (() => {
+// a altura de cada TRILHA ao longo dela: o chão (com o vale e os rochedos) a cada 2 m, alisado — a subida fica por igual
+for (const T of TRILHAS) {
   const l = [];
   let ate = 0;
-  for (const [a, b] of trechosTrilha) {
+  for (const [a, b] of T.tr) {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     for (let u = 0; u < len; u += 2) { const x = a[0] + ((b[0] - a[0]) * u) / len, z = a[1] + ((b[1] - a[1]) * u) / len; l.push({ t: ate + u, x, z, h: costa(x, z) }); }
     ate += len;
   }
-  const f = TRILHA[TRILHA.length - 1];
+  const f = T.pts[T.pts.length - 1];
   l.push({ t: ate, x: f[0], z: f[1], h: costa(f[0], f[1]) });
   for (let volta = 0; volta < 8; volta++) {
     const hs = l.map((p) => p.h);
     for (let i = 0; i < l.length; i++) { let s = 0, n = 0; for (let j = Math.max(0, i - 3); j <= Math.min(l.length - 1, i + 3); j++) { s += hs[j]; n++; } l[i].h = s / n; }
   }
-  return l;
-})();
-function alturaDaTrilha(t) {
-  const l = alturasTrilha, i = Math.min(l.length - 2, Math.max(0, Math.floor(t / 2)));
+  T.alt = l;
+}
+function alturaDaTrilha(T, t) {
+  const l = T.alt, i = Math.min(l.length - 2, Math.max(0, Math.floor(t / 2)));
   const u = Math.max(0, Math.min(1, (t - l[i].t) / (l[i + 1].t - l[i].t)));
   return l[i].h + (l[i + 1].h - l[i].h) * u;
 }
-/** A trilha: um degrau cortado na encosta (chato até 1,6 m da linha, emendando no chão em 4,5). */
+/** As trilhas: um degrau cortado no chão (chato até 1,6 m da linha, emendando no chão em 4,5). */
 function degrauDaTrilha(h, x, z) {
-  const m = naLinha(trechosTrilha, x, z);
-  if (m.d >= 4.5) return h;
-  const ht = alturaDaTrilha(m.t);
-  return ht + (h - ht) * suave(1.6, 4.5, m.d);
+  for (const T of TRILHAS) {
+    const m = naLinha(T.tr, x, z);
+    if (m.d >= 4.5) continue;
+    const ht = alturaDaTrilha(T, m.t);
+    h = ht + (h - ht) * suave(1.6, 4.5, m.d);
+  }
+  return h;
 }
 /** O riacho: o leito abaixo do nível do degrau dele; na caixa, fora do leito, o chão fica acima da água. */
 function cavaRiacho(h, x, z) {
@@ -448,8 +508,15 @@ const SEIXOS = ['lp-Rock_Seixos_1', 'lp-Rock_Seixos_2', 'lp-Rock_Seixos_3', 'lp-
 const MOITAS = ['lp-Bush_1', 'lp-Bush_2', 'lp-Bush_3'];
 const FLORES = ['gi-WindmillDaisy02', 'gi-Flower_White_01', 'gi-Flower_Yellow_01', 'gi-Flower07', 'gi-Cecilia', 'gi-Flower_Blue_01'];
 const JUNCOS = ['gi-Grass_Reed', 'gi-Grass_Reed', 'gi-HorseTail'];
-const conta = { borda: 0, colinas: 0, praia: 0, juncos: 0, trilha: 0, falesia: 0, riacho: 0, topo: 0 };
+const conta = { borda: 0, campo: 0, rochedos: 0, praia: 0, juncos: 0, trilha: 0, pe: 0, beira: 0, riacho: 0, mirante: 0 };
 const livre = (x, z, folga = 1.2) => [[0, 0], [folga, 0], [-folga, 0], [0, folga], [0, -folga]].every(([dx, dz]) => seco(x + dx, z + dz, 0.25));
+/** A inclinação do chão em (x, z) (m por m): acima de 1,4 é paredão (o jogo barra), acima de 0,7 já é rocha. */
+const inclEm = (x, z) => Math.hypot(alturaEm(x + 1, z) - alturaEm(x - 1, z), alturaEm(x, z + 1) - alturaEm(x, z - 1)) / 2;
+/** Cabe uma árvore: chão livre e quase plano, no campo ou no alto de um rochedo (a 3 m da beira). */
+const cabeArvore = (x, z) => { if (!livre(x, z, 1.5) || inclEm(x, z) > 0.45) return false; const R = rochaEm(x, z); return R.zona === 'fora' || (R.zona === 'alto' && R.e > 3); };
+/** O raio de colisão de uma pedra: 3/4 da meia largura dela (as pedras são irregulares). */
+const CAIXAS = JSON.parse(fs.readFileSync('assets/caixas-das-pecas.json', 'utf8')).pecas;
+const raioDaPedra = (prop, e) => { const c = CAIXAS[prop]; return c ? 0.75 * Math.max(-c[0], c[3], -c[2], c[5]) * e : 0.45 * e; };
 
 // 1. a BORDA: árvores e pedras EM CIMA da rocha de terra (escondem o paredão; nunca na rocha do mar)
 for (let r = 0; r < LINHAS; r++) for (let c = 80; c < COLUNAS; c++) {
@@ -458,37 +525,37 @@ for (let r = 0; r < LINHAS; r++) for (let c = 80; c < COLUNAS; c++) {
     const rr = r + dr, cc = c + dc;
     if (ch(rr, cc) === 'f' || !terraBarrada(rr, cc)) continue;
     const ao = entre(-1.8, 1.8), x = c * CELL + (dc ? dc * 2.6 : ao), z = r * CELL + (dr ? dr * 2.6 : ao);
+    const R = rochaEm(x, z);
+    if (R.zona === 'alto' && R.nome === 'sul' && R.e > 14) continue;     // o alto do Rochedo do Sul não se vê de lugar nenhum
     if (rnd() < 0.68) por(um(ARVORES), x, z, { escala: entre(0.85, 1.35) });
     else por(um(PEDRAS), x, z, { escala: entre(0.7, 1.4) });
     conta.borda++;
   }
 }
-// 2. as COLINAS: bosques nas encostas, o vale mais aberto (flores e moitas: a vista), o alto do promontório
-//    aberto (só pedras e flores; a árvore do topo é a 6), e nada na trilha, no riacho nem na beira da falésia
+// 2. o CAMPO e o ALTO dos rochedos (uma amostra a cada ~15 m): no campo, bosques, pedras, moitas e flores (no vale,
+//    menos árvores); no alto, o mesmo (no do sul, só perto da beira: o resto dele não se vê); na PLATAFORMA do
+//    paredão, moitas; no paredão e no pé (que tem as pedras dele, a 7), nada; a VISTA do mirante fica aberta;
+//    nada na trilha nem no riacho
 for (let gx = 600; gx < COLUNAS * CELL; gx += 15) for (let gz = 60; gz < LINHAS * CELL; gz += 15) {
   const x = gx + entre(-6, 6), z = gz + entre(-6, 6), r = Math.round(z / CELL), c = Math.round(x / CELL);
-  if (!em(22, r, c) || !livre(x, z, 2) || aPraia(x, z) < BW + 6) continue;
-  if (naLinha(trechosTrilha, x, z).d < 5 || naLinha(trechosRiacho, x, z).d < 4.5) continue;
-  const alto = promontorio(x, z);
-  if (alto > 4 && aPraia(x, z) < BW + 12) continue;                   // a beira da falésia
-  if (alto > 12) {                                                   // o alto: aberto
-    const tipo = rnd();
-    if (tipo < 0.14) { const e = entre(0.5, 1.1); por(um(PEDRAS), x, z, { escala: e, colisao: 0.45 * e }); conta.colinas++; }
-    else if (tipo < 0.4) { const flor = um(FLORES); for (let k = 2 + Math.floor(rnd() * 3); k > 0; k--) { const fx = x + entre(-2.5, 2.5), fz = z + entre(-2.5, 2.5); if (livre(fx, fz, 0.5)) { por(flor, fx, fz, { escala: entre(0.8, 1.2) }); conta.colinas++; } } }
-    continue;
-  }
-  const noVale = valeEm(x, z).d < 16;
-  const tipo = rnd() + (noVale ? 0.22 : 0);                          // no vale, menos árvores
+  if (!em(22, r, c) || !livre(x, z, 2) || aPraia(x, z) < BW + 6 || inclEm(x, z) > 0.55) continue;
+  if (naTrilha(x, z).d < 5 || naLinha(trechosRiacho, x, z).d < 4.5 || Math.hypot(x - VISTA[0], z - VISTA[1]) < 16) continue;
+  const R = rochaEm(x, z);
+  if (R.zona === 'paredao' || R.zona === 'pe') continue;
+  if (R.zona === 'plataforma') { if (rnd() < 0.5) { por(um(MOITAS), x, z, { escala: entre(0.7, 1.2) }); conta.rochedos++; } continue; }
+  if (R.zona === 'alto' && R.nome === 'sul' && R.e > 14) continue;
+  const noAlto = R.zona === 'alto', qual = noAlto ? 'rochedos' : 'campo';
+  const tipo = rnd() + (valeEm(x, z).d < 16 ? 0.22 : 0) - (noAlto ? 0.1 : 0);   // no vale, menos árvores; no alto, mais
   if (tipo < 0.34) {
     for (let k = 1 + Math.floor(rnd() * 3); k > 0; k--) {
       const tx = x + entre(-5, 5), tz = z + entre(-5, 5), e = entre(0.85, 1.35);
-      if (livre(tx, tz, 1.5)) { por(um(ARVORES), tx, tz, { escala: e, colisao: 0.5 * e }); conta.colinas++; }
+      if (cabeArvore(tx, tz) && Math.hypot(tx - VISTA[0], tz - VISTA[1]) > 16) { por(um(ARVORES), tx, tz, { escala: e, colisao: 0.5 * e }); conta[qual]++; }
     }
-  } else if (tipo < 0.47) { const e = entre(0.6, 1.5); por(um(PEDRAS), x, z, { escala: e, colisao: 0.45 * e }); conta.colinas++; }
-  else if (tipo < 0.64) { por(um(MOITAS), x, z, { escala: entre(0.7, 1.3) }); conta.colinas++; }
+  } else if (tipo < 0.47) { const e = entre(0.6, 1.5); por(um(PEDRAS), x, z, { escala: e, colisao: 0.45 * e }); conta[qual]++; }
+  else if (tipo < 0.64) { por(um(MOITAS), x, z, { escala: entre(0.7, 1.3) }); conta[qual]++; }
   else if (tipo < 0.95) {
     const flor = um(FLORES);
-    for (let k = 2 + Math.floor(rnd() * 4); k > 0; k--) { const fx = x + entre(-2.5, 2.5), fz = z + entre(-2.5, 2.5); if (livre(fx, fz, 0.5)) { por(flor, fx, fz, { escala: entre(0.8, 1.2) }); conta.colinas++; } }
+    for (let k = 2 + Math.floor(rnd() * 4); k > 0; k--) { const fx = x + entre(-2.5, 2.5), fz = z + entre(-2.5, 2.5); if (livre(fx, fz, 0.5) && inclEm(fx, fz) < 0.6) { por(flor, fx, fz, { escala: entre(0.8, 1.2) }); conta[qual]++; } }
   }
 }
 // 3. a PRAIA: seixos, pedras e troncos trazidos pelo mar, ao longo da linha da praia
@@ -522,10 +589,10 @@ for (const [a, b] of trechosRio) {
     for (let k = 1 + Math.floor(rnd() * 3); k > 0; k--) { por(um(JUNCOS), x + entre(-1, 1), z + entre(-1, 1), { escala: entre(0.9, 1.35) }); conta.juncos++; }
   }
 }
-// 5. a TRILHA: as pedras de caminho a cada ~3 m (o jogo pinta a terra em volta de cada uma: campo.js)
-{
+// 5. as TRILHAS: as pedras de caminho a cada ~3 m (o jogo pinta a terra em volta de cada uma: campo.js)
+for (const T of TRILHAS) {
   let ate = 0;
-  for (const [a, b] of trechosTrilha) {
+  for (const [a, b] of T.tr) {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
     for (; ate < l; ate += entre(2.8, 3.6)) {
       const u = ate / l, x = a[0] + (b[0] - a[0]) * u + entre(-0.3, 0.3), z = a[1] + (b[1] - a[1]) * u + entre(-0.3, 0.3);
@@ -535,34 +602,30 @@ for (const [a, b] of trechosRio) {
     ate -= l;
   }
 }
-// 6. o TOPO: a árvore grande e sozinha (vista de longe), umas pedras e flores em volta
+// 6. o MIRANTE: a árvore grande e sozinha perto da beira (vista de longe e de baixo), pedras para sentar na VISTA e flores
 {
-  const [x, z] = ARVORE_DO_TOPO;
-  por('lp-Tree_3', x, z, { escala: 2.1, colisao: 1.1 }); conta.topo++;
-  for (const [dx, dz, e] of [[-6, 7, 0.9], [7, 5, 0.6], [-3, -8, 0.7]]) { por(um(PEDRAS), x + dx, z + dz, { escala: e, colisao: 0.45 * e }); conta.topo++; }
-  for (let k = 0; k < 14; k++) {
-    const a = entre(0, Math.PI * 2), d = entre(4, 11), fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d;
-    if (livre(fx, fz, 0.5) && naLinha(trechosTrilha, fx, fz).d > 2.5) { por(um(FLORES), fx, fz, { escala: entre(0.8, 1.2) }); conta.topo++; }
+  const [x, z] = ARVORE_DO_MIRANTE;
+  por('lp-Tree_3', x, z, { escala: 2.1, colisao: 1.1 }); conta.mirante++;
+  for (const [dx, dz, e] of [[-6, 7, 0.9], [7, 5, 0.6], [-3, -8, 0.7]]) { por(um(PEDRAS), x + dx, z + dz, { escala: e, colisao: 0.45 * e }); conta.mirante++; }
+  for (const [dx, dz, e] of [[-4, -2.5, 0.8], [4.5, -3, 0.65]]) { por('lp-Rock_N1', VISTA[0] + dx, VISTA[1] + dz, { escala: e, colisao: raioDaPedra('lp-Rock_N1', e) }); conta.mirante++; }
+  for (let k = 0; k < 18; k++) {
+    const a = entre(0, Math.PI * 2), d = entre(4, 13), fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d;
+    if (livre(fx, fz, 0.5) && inclEm(fx, fz) < 0.5 && naTrilha(fx, fz).d > 2.5) { por(um(FLORES), fx, fz, { escala: entre(0.8, 1.2) }); conta.mirante++; }
   }
 }
-// 7. a FALÉSIA: pedras grandes no pé dela, ao longo da praia, cobrindo a encosta e barrando a subida
-// (a pedra pousa no chão do centro dela: no pé, sobe da areia até passar da beira de cima)
-{
-  let ate = 0;
-  for (let i = 1; i < LINHA_PRAIA.length; i++) {
-    const [ax, az] = LINHA_PRAIA[i - 1], [bx, bz] = LINHA_PRAIA[i], l = Math.hypot(bx - ax, bz - az);
-    for (; ate < l; ate += 4) {
-      const t = ate / l, px = ax + (bx - ax) * t, pz = az + (bz - az) * t, nx = -(bz - az) / l, nz = (bx - ax) / l;
-      const lado = aPraia(px + nx * 4, pz + nz * 4) > 0 ? 1 : -1;
-      const x = px + nx * (BW + 1) * lado, z = pz + nz * (BW + 1) * lado;
-      const alto = alturaEm(px + nx * (BW + 9) * lado, pz + nz * (BW + 9) * lado) - alturaEm(x, z);
-      if (alto < 4 || !seco(x, z, 0.1) || naLinha(trechosRiacho, x, z).d < 8) continue;
-      // (a altura de cada pedra em escala 1: a N3 é a alta e estreita, para a falésia alta)
-      const prop = alto > 10 ? 'lp-Rock_N3' : um(['lp-Rock_N3', 'lp-Rock_N4', 'lp-Rock_6']), altura = { 'lp-Rock_N3': 5.9, 'lp-Rock_N4': 4.2, 'lp-Rock_6': 3.5 }[prop];
-      const e = Math.min(3.6, (alto + 1.5) / altura) * entre(0.95, 1.1);
-      por(prop, x + entre(-0.8, 0.8), z + entre(-0.8, 0.8), { escala: e, colisao: 0.65 * e }); conta.falesia++;
-    }
-    ate -= l;
+// 7. o PÉ dos paredões: pedras soltas (algumas grandes) por cima das pedras do pé, e na BEIRA do alto, moitas
+//    (de baixo, a franja verde do alto). O paredão já barra (o relevo íngreme): as pedras são o desenho.
+for (let gx = 600; gx < COLUNAS * CELL; gx += 6) for (let gz = 60; gz < LINHAS * CELL; gz += 6) {
+  const x = gx + entre(-2.5, 2.5), z = gz + entre(-2.5, 2.5), r = Math.round(z / CELL), c = Math.round(x / CELL);
+  if (!(em(22, r, c) || dentroDe(PLANTA[18], r, c)) || chEm(x, z) !== 'f') continue;
+  const R = rochaEm(x, z);
+  if (R.zona === 'pe') {
+    if (rnd() > 0.42 || !livre(x, z, 1) || inclEm(x, z) > 0.9 || naTrilha(x, z).d < 4 || naLinha(trechosRiacho, x, z).d < 4) continue;
+    const grande = rnd() < 0.35, prop = grande ? um(['lp-Rock_N3', 'lp-Rock_N4', 'lp-Rock_6', 'lp-Rock_3']) : um(PEDRAS), e = grande ? entre(1.0, 1.8) : entre(0.7, 1.5);
+    por(prop, x, z, { escala: e, colisao: raioDaPedra(prop, e) }); conta.pe++;
+  } else if (R.zona === 'alto' && R.e < 3.5 && R.nome !== 'lajedo' && !(R.nome === 'sul' && rnd() < 0.3)) {
+    if (rnd() > 0.45 || !seco(x, z, 0.3) || naTrilha(x, z).d < 3 || Math.hypot(x - VISTA[0], z - VISTA[1]) < 7) continue;
+    por(um(MOITAS), x, z, { escala: entre(0.9, 1.5) }); conta.beira++;
   }
 }
 // 8. o RIACHO: pedras na poça da nascente e em cada queda (escondem a beira da água de cima), e juncos nas margens
@@ -609,4 +672,13 @@ for (let r = 0; r < LINHAS; r++) for (let c = 0; c < COLUNAS; c++) if (ehDoScrip
 console.log(`mapa: ${LINHAS} linhas × ${COLUNAS} colunas · ${celulas} células de chão na costa (${buracos} buracos tapados), ${mar} de mar fundo · ${nos} pontos esculpidos, ${cavados} abaixados pelo rio`);
 console.log(`água: ${agua.map((a) => a.nome).join(', ')} · ${movidas} peças tiradas da água${presas ? ` (${presas} sem terra perto: ficaram)` : ''}`);
 console.log(`peças novas (${novas.length}): ${Object.entries(conta).map(([k, v]) => `${k} ${v}`).join(", ")}`);
-console.log(`riacho: ${RIACHO.length} degraus, do nível ${RIACHO[0].nivel} ao ${RIACHO[RIACHO.length - 1].nivel} · trilha: ${Math.round(alturasTrilha[alturasTrilha.length - 1].t)} m (corte/aterro de até ${Math.max(...alturasTrilha.map((p) => Math.abs(p.h - costa(p.x, p.z)))).toFixed(1)} m), do chão a ${alturasTrilha[0].h.toFixed(1)} m ao topo a ${alturasTrilha[alturasTrilha.length - 1].h.toFixed(1)} m`);
+console.log(`a vista em ${VISTA}, a árvore em ${ARVORE_DO_MIRANTE}`);
+console.log(`riacho: ${RIACHO.length} degraus, do nível ${RIACHO[0].nivel} ao ${RIACHO[RIACHO.length - 1].nivel}`);
+for (const [nome, T] of [['do vale', TRILHAS[0]], ['do mirante', TRILHAS[1]]]) {
+  const l = T.alt, f = l[l.length - 1];
+  // (a trilha não pode passar perto do paredão: a inclinação a até 1,5 m da linha)
+  let ingreme = 0;
+  for (const p of l) for (const [dx, dz] of [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) if (inclEm(p.x + dx, p.z + dz) > 1.0) { ingreme++; break; }
+  console.log(`trilha ${nome}: ${Math.round(f.t)} m (corte/aterro de até ${Math.max(...l.map((p) => Math.abs(p.h - costa(p.x, p.z)))).toFixed(1)} m), de ${l[0].h.toFixed(1)} m a ${f.h.toFixed(1)} m, ${ingreme} pontos íngremes perto dela`);
+}
+for (const R of ROCHAS) { let alto = 0; for (let x = 620; x < 930; x += 2) for (let z = 60; z < 330; z += 2) { const p = rochaEm(x, z); if (p.nome === R.nome && p.zona === 'alto') alto = Math.max(alto, alturaEm(x, z)); } console.log(`rochedo ${R.nome}: o alto a ${alto.toFixed(1)} m`); }

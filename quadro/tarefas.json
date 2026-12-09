@@ -1,5 +1,5 @@
 {
-  "proximo": 49,
+  "proximo": 50,
   "tarefas": [
     {
       "id": "T-001",
@@ -777,6 +777,23 @@
       ],
       "atalho": false,
       "fechada": "2026-12-08"
+    },
+    {
+      "id": "T-049",
+      "titulo": "Os paredões da área 22: colinas íngremes de rocha, muito mais altas que as árvores, e o mirante",
+      "pedido": "pra treinar: [foto] faz esse cenario, são colinas ingrimis muito maiores que as arvores, pode simular na 22 esse cenario. E o cenario impactante que eu comentei é esse [foto]",
+      "area": "mapa-e-cenario",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-09",
+      "notas": [
+        "costa.mjs: as colinas viraram rochedos de 28 a 61 m (o Mirante com a rampa, a vista e a árvore; o Rochedo do Sul; o do Oeste, a Agulha e o Lajedo), com plataformas verdes no paredão; a trilha do vale e a do mirante",
+        "o relevo íngreme (> 1,4 m/m) barra: paredao/sairDoParedao no mapa-logico.js; a câmera não atravessa o morro (fracaoAteOMorro); o teto do ar livre sobe com o relevo; a encosta íngreme é rocha (corDoChao, mapa-pintado) e sem capim",
+        "as fotos são o clima, não o molde: decisão 2026-12-09-o-relevo-ingreme-barra.md; o passo do servidor ainda não confere o paredão",
+        "conferido: fotos de cima e vistas em perspectiva em Node, o paredão barra de baixo e de cima no mapa lógico, a trilha chega à vista, rodar 2x dá o mesmo, conferir.mjs batem, npm test 36; não conferido no jogo rodando"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-09"
     }
   ]
 }

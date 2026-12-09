@@ -46,3 +46,4 @@ Decisão revista: **não apague a antiga**. Escreva uma nova e ponha no topo da 
 | 2026-12-07 | [A Mycohydra se muda para o Jardim Apodrecido, uma região nova a leste das WindHills](2026-12-07-jardim-apodrecido.md) |
 | 2026-12-08 | [O mundo segue a planta "WindHills grande": a costa ganha a base e o jardim vai para o sul da masmorra](2026-12-08-o-mundo-segue-a-planta.md) |
 | 2026-12-08 | [As Colinas da Costa são desenhadas por nós; não se copia a topografia de outro jogo](2026-12-08-colinas-desenhadas-sem-copiar.md) |
+| 2026-12-09 | [O relevo íngreme barra (o paredão), e os rochedos da costa seguem o clima das fotos, não o lugar](2026-12-09-o-relevo-ingreme-barra.md) |

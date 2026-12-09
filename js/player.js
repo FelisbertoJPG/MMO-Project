@@ -970,7 +970,9 @@ export class Player {
       const pitch = Math.min(1.2, this.camPitch + lift);
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
       const dir = new THREE.Vector3(Math.sin(this.camYaw) * cp, -sp, Math.cos(this.camYaw) * cp);
-      let dist = this.camDist * Math.max(0.12, world.rayFraction(target, target.clone().addScaledVector(dir, -this.camDist), 0.3) - 0.03);
+      // (as paredes da grade e o MORRO: a câmera não atravessa o paredão do relevo, T-049)
+      const fim = target.clone().addScaledVector(dir, -this.camDist);
+      let dist = this.camDist * Math.max(0.12, Math.min(world.rayFraction(target, fim, 0.3), world.fracaoAteOMorro?.(target, fim) ?? 1) - 0.03);
       // Respeita o teto encurtando a distância
       if (target.y + sp * dist > ceil) dist = Math.min(dist, (ceil - target.y) / Math.max(0.05, sp));
       const score = dist - lift * 1.2;
@@ -989,7 +991,7 @@ export class Player {
     if (this.model.guerreiro) this.model.guerreiro.cena.visible = this.model.scene.visible;
     const look = target.clone();
     look.y += 0.35;
-    if (this.lockTarget) look.lerp(new THREE.Vector3(this.lockTarget.pos.x, this.lockTarget.height * 0.55, this.lockTarget.pos.z), 0.3);
+    if (this.lockTarget) look.lerp(new THREE.Vector3(this.lockTarget.pos.x, this.lockTarget.pos.y + this.lockTarget.height * 0.55, this.lockTarget.pos.z), 0.3);   // (relativa ao chão do alvo: no alto do rochedo)
     camera.lookAt(look);
   }
 

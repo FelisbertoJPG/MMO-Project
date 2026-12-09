@@ -159,6 +159,11 @@ export const RAIO_DO_EXPOSITOR = { armas: 0.75, armadura: 0.45 };
 
 // PEDRA e ENTULHO sem raio declarado no decor.json ganham o raio do próprio tamanho
 const RAIO_AUTOMATICO = /(^|-)Rock_|^rubble_|^barrier_column/;
+/**
+ * O PAREDÃO (09/12/2026, T-049): o relevo mais íngreme que isto (metros de subida por metro, ~54°)
+ * BARRA como parede — o rochedo das colinas da costa não se sobe a pé. Abaixo disto, o relevo só ergue.
+ */
+export const INCLINACAO_PAREDAO = 1.4;
 
 /**
  * O `assets/mapa.json` lido: a variante ativa (`linhas`) e o que é dela (`relevo`, `agua`,
@@ -222,6 +227,7 @@ export class MapaLogico {
     this.edgeMap = new Map();
     this.gateOpen = false;
     this.montarRelevo(relevo);   // a altura do chão das colinas, antes da decoração
+    this.montarParedoes();       // o relevo íngreme demais, que barra (depois do relevo)
     // os ESPELHOS D'ÁGUA (mapa.json → `agua`; quem os desenha é o js/agua.js)
     this.agua = (agua ?? []).filter((a) => Number.isFinite(a?.nivel) && Array.isArray(a.caixa) && a.caixa.length === 4 && a.caixa.every(Number.isFinite));
     // as ZONAS (mapa.json → `zonas`: { nome, area [[linha, coluna], [linha, coluna]], borda em células }) —
@@ -322,7 +328,7 @@ export class MapaLogico {
   // encosta num paredão nem num chão plano de fora com degrau. A altura é calculada UMA
   // vez numa grade de CELL/4 (a mesma da grama: o chão que se vê é o chão que se pisa)
   // e lida com interpolação bilinear. A colisão é uma planta (x, z): o relevo não barra,
-  // só ergue. Fora da área (e sem `relevo`), tudo plano como sempre.
+  // só ergue — menos o PAREDÃO (`montarParedoes`). Fora da área (e sem `relevo`), tudo plano.
   montarRelevo(rel) {
     this.relevo = null;
     // OS PONTOS (o formato do editor de cenas: `passo` m e `pontos` {"i,k": altura}, em
@@ -375,6 +381,85 @@ export class MapaLogico {
     }
     this.relevo = { x0, z0, nx, nz, passo, h };
     this.areaRelevo = area;
+  }
+
+  /**
+   * O PAREDÃO (09/12/2026, T-049): os quadrados da grade do relevo (CELL/4) em chão de ar livre
+   * cuja subida passa de `INCLINACAO_PAREDAO` (a maior diferença entre dois cantos, por metro)
+   * barram como uma parede: `resolve` empurra para fora deles (`sairDoParedao`). Calculado uma vez,
+   * dos mesmos dados no jogo e no servidor. Sem relevo íngreme, `paredao` fica null.
+   */
+  montarParedoes() {
+    this.paredao = null;
+    const R = this.relevo;
+    if (!R) return;
+    const { nx, nz, h, passo, x0, z0 } = R, mx = nx - 1, mz = nz - 1, m = new Uint8Array(mx * mz);
+    let n = 0;
+    for (let k = 0; k < mz; k++) for (let i = 0; i < mx; i++) {
+      const cx = x0 + (i + 0.5) * passo, cz = z0 + (k + 0.5) * passo;
+      if (this.ch(Math.round(cz / CELL), Math.round(cx / CELL)) !== 'f') continue;
+      const a = h[k * nx + i], b = h[k * nx + i + 1], c = h[(k + 1) * nx + i], d = h[(k + 1) * nx + i + 1];
+      const sobe = Math.max(Math.abs(a - b), Math.abs(c - d), Math.abs(a - c), Math.abs(b - d), Math.abs(a - d) / Math.SQRT2, Math.abs(b - c) / Math.SQRT2) / passo;
+      if (sobe > INCLINACAO_PAREDAO) { m[k * mx + i] = 1; n++; }
+    }
+    if (n) this.paredao = { m, mx, mz, x0, z0, passo, n };
+  }
+
+  /** O quadrado do relevo em (x, z) é paredão? */
+  ehParedao(x, z) {
+    const P = this.paredao;
+    if (!P) return false;
+    const i = Math.floor((x - P.x0) / P.passo), k = Math.floor((z - P.z0) / P.passo);
+    return i >= 0 && k >= 0 && i < P.mx && k < P.mz && P.m[k * P.mx + i] === 1;
+  }
+
+  /** Empurra `pos` (com o `radius`) para fora dos quadrados de paredão que ele toca (como uma caixa). */
+  sairDoParedao(pos, radius) {
+    const P = this.paredao;
+    if (!P) return;
+    const i0 = Math.max(0, Math.floor((pos.x - radius - P.x0) / P.passo)), i1 = Math.min(P.mx - 1, Math.floor((pos.x + radius - P.x0) / P.passo));
+    const k0 = Math.max(0, Math.floor((pos.z - radius - P.z0) / P.passo)), k1 = Math.min(P.mz - 1, Math.floor((pos.z + radius - P.z0) / P.passo));
+    for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
+      if (P.m[k * P.mx + i] !== 1) continue;
+      const minX = P.x0 + i * P.passo, minZ = P.z0 + k * P.passo, maxX = minX + P.passo, maxZ = minZ + P.passo;
+      const cx = Math.max(minX, Math.min(pos.x, maxX)), cz = Math.max(minZ, Math.min(pos.z, maxZ));
+      const dx = pos.x - cx, dz = pos.z - cz, d2 = dx * dx + dz * dz;
+      if (d2 > 1e-8) {
+        if (d2 >= radius * radius) continue;
+        const d = Math.sqrt(d2);
+        pos.x = cx + (dx / d) * radius; pos.z = cz + (dz / d) * radius;
+      } else {
+        // o centro dentro do quadrado: sai pelo lado mais perto que não dá em outro paredão
+        const lados = [[pos.x - minX, -1, 0], [maxX - pos.x, 1, 0], [pos.z - minZ, 0, -1], [maxZ - pos.z, 0, 1]].sort((a, b) => a[0] - b[0]);
+        const livre = lados.find(([, sx, sz]) => !this.ehParedao(pos.x + sx * P.passo, pos.z + sz * P.passo)) ?? lados[0];
+        if (livre[1]) pos.x = livre[1] < 0 ? minX - radius : maxX + radius;
+        else pos.z = livre[2] < 0 ? minZ - radius : maxZ + radius;
+      }
+    }
+  }
+
+  /** A inclinação do relevo em (x, z) (metros de subida por metro; 0 = plano), pelas diferenças em volta. */
+  inclinacaoEm(x, z, d = CELL / 4) {
+    if (!this.relevo) return 0;
+    const gx = this.relevoEm(x + d, z) - this.relevoEm(x - d, z), gz = this.relevoEm(x, z + d) - this.relevoEm(x, z - d);
+    return Math.hypot(gx, gz) / (2 * d);
+  }
+
+  /**
+   * A fração [0..1] do segmento `de` → `ate` (com y) até ele ENTRAR no morro: o ponto do ar livre que fica
+   * mais de `fundo` m abaixo do relevo. A câmera a usa para não atravessar o paredão (o `rayFraction` só vê
+   * as paredes da grade); o raso fica com o "não entra no morro" de sempre (a câmera sobe).
+   */
+  fracaoAteOMorro(de, ate, fundo = 0.8) {
+    if (!this.relevo) return 1;
+    const ex = ate.x - de.x, ey = ate.y - de.y, ez = ate.z - de.z;
+    const n = Math.max(2, Math.ceil(Math.hypot(ex, ey, ez) / 0.4));
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, x = de.x + ex * t, z = de.z + ez * t;
+      if (this.ch(Math.round(z / CELL), Math.round(x / CELL)) !== 'f') continue;
+      if (de.y + ey * t < this.relevoEm(x, z) - fundo) return (i - 1) / n;
+    }
+    return 1;
   }
 
   /**
@@ -684,6 +769,7 @@ export class MapaLogico {
         const min = c.r + radius, d2 = dx * dx + dz * dz;
         if (d2 < min * min) { const d = Math.sqrt(d2) || 1e-4; pos.x = c.x + (dx / d) * min; pos.z = c.z + (dz / d) * min; }
       }
+      this.sairDoParedao(pos, radius);   // o relevo íngreme (T-049)
     }
   }
 
@@ -739,7 +825,7 @@ export class MapaLogico {
   // não atravessar a laje da masmorra)
   ceilingAt(pos) {
     const [r, c] = this.cellOf(pos);
-    return this.isOpenAir(r, c) ? 40 : this.isArenaCell(r, c) ? WALL_H * 2 - 0.4 : WALL_H - 0.3;
+    return this.isOpenAir(r, c) ? 40 + Math.max(0, this.relevoEm(pos.x, pos.z)) : this.isArenaCell(r, c) ? WALL_H * 2 - 0.4 : WALL_H - 0.3;
   }
 
   // Busca em largura no grid: próximo ponto rumo ao alvo

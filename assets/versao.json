@@ -1,5 +1,5 @@
 {
   "_leiame": "A versao do jogo que as paginas abertas vigiam (js/versao.js). MUDAR o campo `versao` num push faz TODOS os que estao com o jogo aberto salvarem e recarregarem em ate um minuto. `nota` aparece no aviso. Push que nao mexe aqui nao recarrega ninguem.",
-  "versao": "2026-12-08.7",
-  "nota": "As Colinas da Costa ganharam colinas de verdade: um vale com riacho, uma trilha que sobe até a árvore do topo e uma falésia sobre a praia."
+  "versao": "2026-12-09.1",
+  "nota": "As Colinas da Costa viraram rochedos: paredões de rocha bem mais altos que as árvores, uma rampa até o Mirante e a vista do vale lá de cima."
 }
