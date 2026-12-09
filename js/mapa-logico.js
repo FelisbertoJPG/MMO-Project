@@ -127,9 +127,10 @@ export const FOGUEIRAS_DO_MAPA = [
   // fora da zona da luta dela (34 m: renascer aqui não põe ninguém na briga), acordando de frente para ela
   // (a Mycohydra se mudou para o Jardim Apodrecido em 07/12/2026; a fogueira das ruínas ficou)
   { id: 'ruinas', nome: 'Ruínas do Platô', x: 518, z: 58, acordar: [3.2, 0], rumo: 1.84 },
-  // a do JARDIM APODRECIDO (07/12/2026): na entrada, logo depois da passagem das WindHills, a 80 m da
-  // Mycohydra (fora da luta), acordando de frente para ela (ferramentas/cenarios/jardim.mjs: `FOGUEIRA`)
-  { id: 'jardim', nome: 'Jardim Apodrecido', x: 664, z: 78, acordar: [3.2, 0], rumo: 1.73 },
+  // a do JARDIM APODRECIDO (07/12/2026): na entrada, logo depois da passagem que desce da Floresta (o jardim
+  // se mudou para o sul da masmorra em 08/12/2026, T-046; era x 664, z 78), a 80 m da Mycohydra (fora da
+  // luta), acordando ao sul dela, de frente para ela (é o que o ferramentas/cenarios/jardim.mjs imprime)
+  { id: 'jardim', nome: 'Jardim Apodrecido', x: 114, z: 158, acordar: [0, 3.2], rumo: 0.149 },
 ];
 
 /** O lugar (m) de cada fogueira: o padrão, ou a tag de lugar do mapa (`marcos[id]` = [linha, coluna]). */

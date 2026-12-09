@@ -1,5 +1,5 @@
 {
-  "_leiame": "O MAPA CONCEITUAL do mundo: quadro/mapa.html o desenha por cima do mapa de verdade e grava aqui (no localhost, pela rota /__mapa-conceito do server.js). Coordenadas em [linha, coluna] do assets/mapa.json, as mesmas dos `marcos`: o centro da célula [l, c] fica em x = c·6 m, z = l·6 m, e a borda dela em ±0,5. O NORTE é a linha menor (em cima), o LESTE a coluna maior (à direita). Fora da grade do jogo (linha < 0 ou > 25, coluna < 0 ou > 133) é mundo que ainda não existe. areas: n (o número que o dono fala: 'a área 3'), nome, estado ('existe' = já está no jogo, 'planejada' = ideia), cor, pontos (o contorno), notas. ligacoes: id (L1, L2…), de/para (números de área), lados (de que lado de cada área o caminho sai e chega; a página calcula), sentido ('duplo' ou 'ida' = só de → para), pontos (o caminho), texto. marcas: id (A, B…), em, texto. notas: as notas gerais do dono. terreno (opcional, numa área): o que a área É ('mar-profundo', 'mar', 'lago', 'rio', 'praia', 'pradaria', 'colinas', 'campo', 'floresta', 'pantano', 'podre', 'montanha', 'pico', 'penhasco', 'cidade', 'vila', 'ruinas', 'masmorra'); a página a pinta com a cor dele. plantas: as PLANTAS do mundo, ideias de como ele pode ficar, cada uma com id, nome, base (true = desenha o mapa do jogo por baixo), notas e as suas próprias areas, ligacoes e marcas, no mesmo formato e nas mesmas coordenadas de cima. 'A área 3' sem dizer a planta = o mapa atual (o de cima); 'a área 20 da planta X' = a da planta.",
+  "_leiame": "O MAPA CONCEITUAL do mundo: quadro/mapa.html o desenha por cima do mapa de verdade e grava aqui (no localhost, pela rota /__mapa-conceito do server.js). Coordenadas em [linha, coluna] do assets/mapa.json, as mesmas dos `marcos`: o centro da célula [l, c] fica em x = c·6 m, z = l·6 m, e a borda dela em ±0,5. O NORTE é a linha menor (em cima), o LESTE a coluna maior (à direita). Fora da grade do jogo (o tamanho do assets/mapa.json) é mundo que ainda não existe. areas: n (o número que o dono fala: 'a área 3'), nome, estado ('existe' = já está no jogo, 'planejada' = ideia), cor, pontos (o contorno), notas. ligacoes: id (L1, L2…), de/para (números de área), lados (de que lado de cada área o caminho sai e chega; a página calcula), sentido ('duplo' ou 'ida' = só de → para), pontos (o caminho), texto. marcas: id (A, B…), em, texto. notas: as notas gerais do dono. terreno (opcional, numa área): o que a área É ('mar-profundo', 'mar', 'lago', 'rio', 'praia', 'pradaria', 'colinas', 'campo', 'floresta', 'pantano', 'podre', 'montanha', 'pico', 'penhasco', 'cidade', 'vila', 'ruinas', 'masmorra'); a página a pinta com a cor dele. plantas: as PLANTAS do mundo, ideias de como ele pode ficar, cada uma com id, nome, base (true = desenha o mapa do jogo por baixo), notas e as suas próprias areas, ligacoes e marcas, no mesmo formato e nas mesmas coordenadas de cima. 'A área 3' sem dizer a planta = o mapa atual (o de cima); 'a área 20 da planta X' = a da planta.",
   "versao": 1,
   "areas": [
     {
@@ -86,9 +86,10 @@
       "n": 11,
       "nome": "WindHills: Lagoa",
       "estado": "existe",
+      "terreno": "lago",
       "cor": "#4b7bd1",
       "pontos": [[4.5,66.5],[3.5,67.5],[2.5,70.5],[1.5,73.5],[1.5,82.5],[11.5,82.5],[11.5,66.5]],
-      "notas": "A lagoa grande e, ao sul dela, um acampamento (tendas, alvo). Raposa e cervo real."
+      "notas": "A lagoa grande e, ao sul dela, um acampamento (tendas, alvo). Raposa e cervo real. Ela deságua no Rio da Lagoa (16), a leste."
     },
     {
       "n": 12,
@@ -103,8 +104,8 @@
       "nome": "WindHills: Ruínas do Platô",
       "estado": "existe",
       "cor": "#a3836b",
-      "pontos": [[1.5,82.5],[1.5,90.5],[2.5,93.5],[3.5,95.5],[4.5,100.5],[5.5,102.5],[7.5,103.5],[9.5,104.5],[12.5,104.5],[12.5,82.5]],
-      "notas": "O anel de pilares (a Mycohydra morou aqui até 07/12/2026) e a fogueira Ruínas do Platô."
+      "pontos": [[5.5,82.5],[5.5,92],[6.5,98],[8,104.5],[12.5,104.5],[12.5,82.5]],
+      "notas": "O anel de pilares (a Mycohydra morou aqui até 07/12/2026) e a fogueira Ruínas do Platô. Encolheu em 08/12/2026: o Rio da Lagoa (16) passa ao norte, ao pé das ruínas."
     },
     {
       "n": 14,
@@ -118,9 +119,55 @@
       "n": 15,
       "nome": "Jardim Apodrecido",
       "estado": "existe",
+      "terreno": "podre",
       "cor": "#8a7a2e",
-      "pontos": [[3.5,113.5],[3.5,125.5],[4.5,127.5],[5.5,128.5],[6.5,129.5],[7.5,130.5],[10.5,130.5],[10.5,131.5],[14.5,131.5],[15.5,130.5],[17.5,129.5],[18.5,128.5],[19.5,127.5],[20.5,125.5],[20.5,114.5],[19.5,112.5],[18.5,111.5],[17.5,110.5],[15.5,110.5],[15.5,104.5],[12.5,104.5],[12.5,108.5],[8.5,108.5],[6.5,109.5],[5.5,110.5],[4.5,111.5]],
-      "notas": "Névoa, lama e o riacho turvo. Chefe: a Mycohydra na clareira; a fogueira na entrada."
+      "pontos": [[20.5,16.5],[20.5,17.5],[21.5,17.5],[21.5,19.5],[25.5,19.5],[25.5,24.5],[26.5,24.5],[26.5,25.5],[27.5,25.5],[27.5,26.5],[28.5,26.5],[28.5,27.5],[30.5,27.5],[30.5,28.5],[32.5,28.5],[32.5,29.5],[36.5,29.5],[36.5,28.5],[41.5,28.5],[41.5,27.5],[43.5,27.5],[43.5,26.5],[44.5,26.5],[44.5,25.5],[45.5,25.5],[45.5,22.5],[46.5,22.5],[46.5,17.5],[45.5,17.5],[45.5,15.5],[44.5,15.5],[44.5,14.5],[42.5,14.5],[42.5,13.5],[41.5,13.5],[41.5,12.5],[40.5,12.5],[40.5,11.5],[29.5,11.5],[29.5,12.5],[27.5,12.5],[27.5,13.5],[26.5,13.5],[26.5,14.5],[25.5,14.5],[25.5,16.5]],
+      "notas": "Névoa, lama e o riacho turvo. Chefe: a Mycohydra na clareira; a fogueira na entrada. Desde 08/12/2026 (T-046) AO SUL DA MASMORRA, descendo da ponta sul da Floresta (6) pela trilha L16; antes ficava a leste das WindHills, onde agora é a costa (17, 18, 22)."
+    },
+    {
+      "n": 16,
+      "nome": "Rio da Lagoa",
+      "estado": "existe",
+      "terreno": "rio",
+      "cor": "#3f7fc2",
+      "pontos": [[0.5,82.5],[0.5,85],[0.5,90],[0.5,95],[0.5,100],[0.5,104.5],[5,104.5],[8,104.5],[6.96,100],[6.5,98],[6,95],[5.5,92],[5.5,90],[5.5,85],[5.5,82.5],[5,82.5]],
+      "notas": "A lagoa (11) se estende num rio largo para o leste, ao pé do platô das ruínas (13). Base no jogo desde 08/12/2026 (T-046): o chão, a água e umas árvores e pedras — o detalhe vem depois (ferramentas/cenarios/costa.mjs)."
+    },
+    {
+      "n": 17,
+      "nome": "Foz da Lagoa",
+      "estado": "existe",
+      "terreno": "rio",
+      "cor": "#2f6fb0",
+      "pontos": [[1.5,104.5],[1.37,105],[-0.07,111.39],[-0.5,113.52],[-0.5,115.96],[-0.5,120.2],[-0.5,124.99],[-0.5,128.13],[0.06,127.89],[5.09,125.81],[8.92,126.28],[11.63,127.8],[12.24,124.83],[13.11,121.95],[13.3,120.04],[11.79,115.13],[10.64,109.85],[8.36,105],[8,104.5],[5,104.5]],
+      "notas": "O rio se abre até o mar: a água doce vira salgada, bancos de areia, juncos. Base no jogo desde 08/12/2026 (T-046): o chão, a água e umas árvores e pedras — o detalhe vem depois (ferramentas/cenarios/costa.mjs)."
+    },
+    {
+      "n": 18,
+      "nome": "Praia do Vento",
+      "estado": "existe",
+      "terreno": "praia",
+      "cor": "#c9a24a",
+      "pontos": [[8,104.5],[8.36,105],[10.64,109.85],[11.79,115.13],[13.3,120.04],[13.11,121.95],[12.24,124.83],[11.63,127.8],[11.83,129.87],[13.78,134.25],[14.42,135.38],[16.54,141.22],[15.59,146.98],[15.27,148.08],[15.2,152.13],[15.93,153.95],[21.5,154.9],[24.09,155.62],[26.74,154.85],[30.71,154.81],[35.53,157.52],[38.05,157.7],[40.15,156.13],[46.04,153.03],[47.26,152.74],[52.32,151.18],[52.5,151.15],[52.5,147.26],[51.71,147.34],[47.89,148.62],[46.72,148.9],[40.73,151.86],[38.46,153.33],[34.82,152.92],[28.7,149.89],[24.69,150.37],[22.28,151.63],[20.22,150],[18.75,148.49],[18.06,146],[19,140.67],[17.19,135.46],[16.56,134.46],[14.5,130.62],[14.8,126.08],[15.92,123.36],[16.39,121.49],[15.5,116.45],[14.09,110.56],[11.36,105],[11,104.5],[10,104.5]],
+      "notas": "A praia comprida: da foz, pela enseada, e descendo a costa leste até a baía. Por enquanto, a praia vai até a linha 52 (onde acabam as colinas); a ponta dela, até a baía, ainda é só da planta. Base no jogo desde 08/12/2026 (T-046): o chão, a água e umas árvores e pedras — o detalhe vem depois (ferramentas/cenarios/costa.mjs)."
+    },
+    {
+      "n": 19,
+      "nome": "Enseada do Vento",
+      "estado": "existe",
+      "terreno": "mar",
+      "cor": "#2a5f99",
+      "pontos": [[-0.5,128.13],[-0.5,130.3],[-0.5,135.73],[-0.5,140.77],[-0.5,145.17],[-0.5,149.13],[-0.16,149.07],[3.16,149.99],[8.71,152.84],[14.74,154.08],[15.93,153.95],[15.2,152.13],[15.27,148.08],[15.59,146.98],[16.54,141.22],[14.42,135.38],[13.78,134.25],[11.83,129.87],[11.63,127.8],[8.92,126.28],[5.09,125.81],[0.06,127.89]],
+      "notas": "A enseada rasa entre a foz e o mar aberto: água clara, dá para nadar. Base no jogo desde 08/12/2026 (T-046): o chão, a água e umas árvores e pedras — o detalhe vem depois (ferramentas/cenarios/costa.mjs)."
+    },
+    {
+      "n": 22,
+      "nome": "Colinas da Costa",
+      "estado": "existe",
+      "terreno": "colinas",
+      "cor": "#5f9440",
+      "pontos": [[11,104.5],[11.36,105],[14.09,110.56],[15.5,116.45],[16.39,121.49],[15.92,123.36],[14.8,126.08],[14.5,130.62],[16.56,134.46],[17.19,135.46],[19,140.67],[18.06,146],[18.75,148.49],[20.22,150],[22.28,151.63],[24.69,150.37],[28.7,149.89],[34.82,152.92],[38.46,153.33],[40.73,151.86],[46.72,148.9],[47.89,148.62],[51.71,147.34],[53.14,147.2],[51.94,145.15],[50.51,140.39],[51.79,135.05],[52.42,129.17],[50.75,123.19],[50.24,117.64],[52.6,112.83],[53.91,110.25],[51.65,110.44],[45.83,112],[40.34,112.29],[35.5,110.68],[30.96,110.27],[26.04,112.4],[24.41,113.13],[23.55,110.69],[23.5,105],[23.5,100],[23.5,95],[23.5,93.5],[23,95],[22.5,96.5],[21.5,98.5],[20.75,100],[20.5,100.5],[19.5,101.5],[18.5,102.5],[17.5,103.5],[15.5,103.5],[15.5,104.5],[15,104.5],[12.5,104.5]],
+      "notas": "Colinas entre a WindHills e a praia, com vista para o mar. Base no jogo desde 08/12/2026 (T-046): o chão, a água e umas árvores e pedras — o detalhe vem depois (ferramentas/cenarios/costa.mjs)."
     }
   ],
   "ligacoes": [
@@ -261,12 +308,30 @@
     },
     {
       "id": "L16",
-      "de": 14,
+      "de": 6,
       "para": 15,
-      "lados": ["nordeste","oeste"],
+      "lados": ["sul","norte"],
       "sentido": "duplo",
-      "pontos": [[14,101],[14,111]],
-      "texto": "a passagem das linhas 13 a 15"
+      "pontos": [[21,19],[27,19]],
+      "texto": "a trilha que desce da floresta ao jardim"
+    },
+    {
+      "id": "L22",
+      "de": 14,
+      "para": 22,
+      "lados": ["leste","noroeste"],
+      "sentido": "duplo",
+      "pontos": [[17,101],[19,107]],
+      "texto": "as colinas da costa"
+    },
+    {
+      "id": "L23",
+      "de": 22,
+      "para": 18,
+      "lados": ["nordeste","leste"],
+      "sentido": "duplo",
+      "pontos": [[26,146],[26,153]],
+      "texto": "a descida para a praia"
     }
   ],
   "marcas": [],
@@ -276,7 +341,7 @@
       "id": "windhills-grande",
       "nome": "WindHills grande (a lagoa até o mar)",
       "base": true,
-      "notas": "PLANTA \"WindHills grande\" (08/12/2026, T-045). O pedido: a lagoa da WindHills se estende até uma praia e depois o mar profundo; o Jardim Apodrecido, por hora, ao lado da masmorra; a WindHills num formato com espaço de sobra para trabalhar — entrada para o oceano, praia, ruínas, cidade e pradarias.\nO desenho é NOSSO: os mesmos ingredientes do mapa de referência, não o contorno nem os nomes dele.\nA cadeia de água: 11 Lagoa → 16 Rio da Lagoa → 17 Foz → 18 Praia do Vento → 19 Enseada → 20 Mar → 21 Mar Profundo. A entrada do oceano: a 25 Baía do Porto, até a cidade (24).\nTamanho: 150 linhas × 250 colunas (900 m × 1,5 km; hoje o mapa tem 26 × 134 = 156 m × 804 m). As áreas 1–14 são as de hoje (a 13 encolheu para o rio passar).\nPara virar jogo: o mapa só cresce para o SUL e para o LESTE (linhas e colunas novas no fim), então nada do que existe muda de lugar nem de índice. O Editor de Mundo hoje só tem \"+ colunas a leste\"; o sul precisa de \"+ linhas ao sul\".",
+      "notas": "PLANTA \"WindHills grande\" (08/12/2026, T-045). O pedido: a lagoa da WindHills se estende até uma praia e depois o mar profundo; o Jardim Apodrecido, por hora, ao lado da masmorra; a WindHills num formato com espaço de sobra para trabalhar — entrada para o oceano, praia, ruínas, cidade e pradarias.\nO desenho é NOSSO: os mesmos ingredientes do mapa de referência, não o contorno nem os nomes dele.\nA cadeia de água: 11 Lagoa → 16 Rio da Lagoa → 17 Foz → 18 Praia do Vento → 19 Enseada → 20 Mar → 21 Mar Profundo. A entrada do oceano: a 25 Baía do Porto, até a cidade (24).\nTamanho: 150 linhas × 250 colunas (900 m × 1,5 km; hoje o mapa tem 26 × 134 = 156 m × 804 m). As áreas 1–14 são as de hoje (a 13 encolheu para o rio passar).\nPara virar jogo: o mapa só cresce para o SUL e para o LESTE (linhas e colunas novas no fim), então nada do que existe muda de lugar nem de índice. O Editor de Mundo hoje só tem \"+ colunas a leste\"; o sul precisa de \"+ linhas ao sul\".\n08/12/2026 (T-046): o mundo começou a seguir esta planta — a base de 11, 15, 16, 17, 18, 19 e 22 está no jogo (o mapa atual). O mapa de antes ficou na planta \"Mapa antigo\".",
       "areas": [
         {
           "n": 1,
@@ -984,6 +1049,281 @@
           "texto": "Por aqui o mundo cresce para o sul (terras futuras)"
         }
       ]
+    },
+    {
+      "id": "mapa-antigo",
+      "nome": "Mapa antigo",
+      "base": false,
+      "notas": "O MAPA ATUAL até 08/12/2026, guardado como planta quando o mundo passou a seguir a planta \"WindHills grande\" (T-046): o Jardim Apodrecido (15) ainda a leste das WindHills, ligado ao Laguinho (14) pela passagem L16. Sem o mundo por baixo (base desligada): o mundo de hoje é outro. Mudar aqui não muda o jogo.",
+      "areas": [
+        {
+          "n": 1,
+          "nome": "Corredor das Celas",
+          "estado": "existe",
+          "cor": "#c9a46a",
+          "pontos": [[22.5,0.5],[22.5,13.5],[24.5,13.5],[24.5,0.5]],
+          "notas": "Onde a Jornada começa (a cela da coluna 5). Um esqueleto dormindo no corredor."
+        },
+        {
+          "n": 2,
+          "nome": "Sala da Fogueira",
+          "estado": "existe",
+          "cor": "#e08a3c",
+          "pontos": [[18.5,3.5],[18.5,10.5],[21.5,10.5],[21.5,3.5]],
+          "notas": "A fogueira da masmorra; os expositores do espadão, do escudo de cavaleiro e da malha do Sentinela."
+        },
+        {
+          "n": 3,
+          "nome": "Sala da Guarda",
+          "estado": "existe",
+          "cor": "#a8825e",
+          "pontos": [[14.5,2.5],[14.5,11.5],[15.5,11.5],[15.5,13.5],[16.5,13.5],[17.5,11.5],[17.5,2.5]],
+          "notas": "Esqueletos da guarda. A leste, a alcova do tesouro (o baú dourado) e o arco que sai para a floresta."
+        },
+        {
+          "n": 4,
+          "nome": "Ossário",
+          "estado": "existe",
+          "cor": "#9a9480",
+          "pontos": [[8.5,1.5],[8.5,12.5],[13.5,12.5],[13.5,1.5]],
+          "notas": "Esqueletos: guerreiro, ladinos, magos."
+        },
+        {
+          "n": 5,
+          "nome": "Arena do Carrasco",
+          "estado": "existe",
+          "cor": "#c0533c",
+          "pontos": [[0.5,3.5],[0.5,10.5],[1.5,11.5],[5.5,11.5],[6.5,10.5],[6.5,3.5],[5.5,2.5],[1.5,2.5]],
+          "notas": "Chefe: o Carrasco, ao fundo, junto ao cepo."
+        },
+        {
+          "n": 6,
+          "nome": "Floresta",
+          "estado": "existe",
+          "cor": "#4f9a3a",
+          "pontos": [[9.5,16.5],[9.5,21.5],[10.5,23.5],[11.5,24.5],[13.5,24.5],[13.5,25.5],[17.5,25.5],[18.5,24.5],[20.5,23.5],[21.5,22.5],[21.5,17.5],[19.5,15.5],[18.5,14.5],[16.5,14.5],[16.5,13.5],[15.5,13.5],[15.5,14.5],[12.5,14.5],[10.5,15.5]],
+          "notas": "A estrada calçada em frente à masmorra; lobos, raposa e cervo. Ao norte, a escada escondida que sobe ao terraço."
+        },
+        {
+          "n": 7,
+          "nome": "Terraço do Wyrm",
+          "estado": "existe",
+          "cor": "#9c6bb0",
+          "pontos": [[1.5,14.5],[1.5,23.5],[8.5,23.5],[8.5,19.5],[9.5,19.5],[9.5,18.5],[8.5,18.5],[8.5,14.5]],
+          "notas": "O andar de cima (6 m), só pela escada da floresta. Chefe secreto: o Wyrm das Cinzas, no ninho."
+        },
+        {
+          "n": 8,
+          "nome": "Mata",
+          "estado": "existe",
+          "cor": "#76b04f",
+          "pontos": [[9.5,28.5],[9.5,35.5],[10.5,37.5],[11.5,38.5],[12.5,39.5],[19.5,39.5],[20.5,38.5],[21.5,37.5],[22.5,35.5],[22.5,29.5],[21.5,27.5],[20.5,26.5],[19.5,25.5],[13.5,25.5],[12.5,26.5],[11.5,27.5],[10.5,28.5]],
+          "notas": "Cervos, um cervo real, cavalos, um touro, raposas e uma alcateia."
+        },
+        {
+          "n": 9,
+          "nome": "Acampamento",
+          "estado": "existe",
+          "cor": "#d4a017",
+          "pontos": [[11.5,44.5],[11.5,50.5],[12.5,51.5],[13.5,52.5],[14.5,52.5],[14.5,54.5],[17.5,54.5],[17.5,52.5],[18.5,52.5],[19.5,51.5],[20.5,50.5],[20.5,44.5],[19.5,43.5],[18.5,41.5],[17.5,39.5],[14.5,39.5],[13.5,41.5],[12.5,43.5]],
+          "notas": "A fogueira onde nasce quem entra no Mundo online. Tendas, alvos, os expositores da espada longa, do machado e do couro do Batedor."
+        },
+        {
+          "n": 10,
+          "nome": "WindHills: Entrada",
+          "estado": "existe",
+          "cor": "#3e9fb0",
+          "pontos": [[14.5,54.5],[14.5,58.5],[9.5,58.5],[6.5,60.5],[5.5,62.5],[4.5,65.5],[4.5,66.5],[21.5,66.5],[21.5,65.5],[20.5,64.5],[19.5,62.5],[18.5,60.5],[17.5,60.5],[17.5,54.5]],
+          "notas": "A fogueira WindHills, logo depois da passagem. Cavalos."
+        },
+        {
+          "n": 11,
+          "nome": "WindHills: Lagoa",
+          "estado": "existe",
+          "cor": "#4b7bd1",
+          "pontos": [[4.5,66.5],[3.5,67.5],[2.5,70.5],[1.5,73.5],[1.5,82.5],[11.5,82.5],[11.5,66.5]],
+          "notas": "A lagoa grande e, ao sul dela, um acampamento (tendas, alvo). Raposa e cervo real."
+        },
+        {
+          "n": 12,
+          "nome": "WindHills: Moinho",
+          "estado": "existe",
+          "cor": "#c9b037",
+          "pontos": [[11.5,66.5],[11.5,82.5],[23.5,82.5],[23.5,70.5],[22.5,67.5],[21.5,66.5]],
+          "notas": "O moinho no alto do morro, com o trigal em volta. Cervos e cavalos."
+        },
+        {
+          "n": 13,
+          "nome": "WindHills: Ruínas do Platô",
+          "estado": "existe",
+          "cor": "#a3836b",
+          "pontos": [[1.5,82.5],[1.5,90.5],[2.5,93.5],[3.5,95.5],[4.5,100.5],[5.5,102.5],[7.5,103.5],[9.5,104.5],[12.5,104.5],[12.5,82.5]],
+          "notas": "O anel de pilares (a Mycohydra morou aqui até 07/12/2026) e a fogueira Ruínas do Platô."
+        },
+        {
+          "n": 14,
+          "nome": "WindHills: Laguinho",
+          "estado": "existe",
+          "cor": "#5bb39a",
+          "pontos": [[12.5,82.5],[12.5,104.5],[15.5,104.5],[15.5,103.5],[17.5,103.5],[18.5,102.5],[19.5,101.5],[20.5,100.5],[21.5,98.5],[22.5,96.5],[23.5,93.5],[23.5,82.5]],
+          "notas": "O laguinho e um arco de pedra. Um touro, raposas e cervos. A leste, a passagem para o Jardim Apodrecido."
+        },
+        {
+          "n": 15,
+          "nome": "Jardim Apodrecido",
+          "estado": "existe",
+          "cor": "#8a7a2e",
+          "pontos": [[3.5,113.5],[3.5,125.5],[4.5,127.5],[5.5,128.5],[6.5,129.5],[7.5,130.5],[10.5,130.5],[10.5,131.5],[14.5,131.5],[15.5,130.5],[17.5,129.5],[18.5,128.5],[19.5,127.5],[20.5,125.5],[20.5,114.5],[19.5,112.5],[18.5,111.5],[17.5,110.5],[15.5,110.5],[15.5,104.5],[12.5,104.5],[12.5,108.5],[8.5,108.5],[6.5,109.5],[5.5,110.5],[4.5,111.5]],
+          "notas": "Névoa, lama e o riacho turvo. Chefe: a Mycohydra na clareira; a fogueira na entrada."
+        }
+      ],
+      "ligacoes": [
+        {
+          "id": "L1",
+          "de": 1,
+          "para": 2,
+          "lados": ["norte","sul"],
+          "sentido": "duplo",
+          "pontos": [[23,7],[20.8,7]],
+          "texto": "o corredor da coluna 7"
+        },
+        {
+          "id": "L2",
+          "de": 2,
+          "para": 3,
+          "lados": ["norte","sul"],
+          "sentido": "duplo",
+          "pontos": [[19.2,7],[16.8,7]],
+          "texto": "o corredor da coluna 7"
+        },
+        {
+          "id": "L3",
+          "de": 3,
+          "para": 4,
+          "lados": ["norte","sul"],
+          "sentido": "duplo",
+          "pontos": [[15.2,7],[12.8,7]],
+          "texto": "o corredor da coluna 7"
+        },
+        {
+          "id": "L4",
+          "de": 4,
+          "para": 5,
+          "lados": ["norte","sul"],
+          "sentido": "duplo",
+          "pontos": [[9.2,7],[5.8,7]],
+          "texto": "o corredor das linhas 7 e 8"
+        },
+        {
+          "id": "L5",
+          "de": 3,
+          "para": 6,
+          "lados": ["leste","oeste"],
+          "sentido": "duplo",
+          "pontos": [[16,11],[16,16.5]],
+          "texto": "o arco da alcova do tesouro"
+        },
+        {
+          "id": "L6",
+          "de": 6,
+          "para": 7,
+          "lados": ["norte","sul"],
+          "sentido": "duplo",
+          "pontos": [[11,19],[7.8,19]],
+          "texto": "a escada escondida"
+        },
+        {
+          "id": "L7",
+          "de": 6,
+          "para": 8,
+          "lados": ["leste","oeste"],
+          "sentido": "duplo",
+          "pontos": [[16,23],[16,28]],
+          "texto": "aberto"
+        },
+        {
+          "id": "L8",
+          "de": 8,
+          "para": 9,
+          "lados": ["leste","oeste"],
+          "sentido": "duplo",
+          "pontos": [[16,37],[16,42.5]],
+          "texto": "aberto"
+        },
+        {
+          "id": "L9",
+          "de": 9,
+          "para": 10,
+          "lados": ["leste","sudoeste"],
+          "sentido": "duplo",
+          "pontos": [[16,51],[16,60]],
+          "texto": "a passagem das linhas 15 a 17"
+        },
+        {
+          "id": "L10",
+          "de": 10,
+          "para": 11,
+          "lados": ["nordeste","oeste"],
+          "sentido": "duplo",
+          "pontos": [[9,64],[8,69]],
+          "texto": "campo aberto"
+        },
+        {
+          "id": "L11",
+          "de": 10,
+          "para": 12,
+          "lados": ["sudeste","oeste"],
+          "sentido": "duplo",
+          "pontos": [[16,64],[16,69]],
+          "texto": "campo aberto"
+        },
+        {
+          "id": "L12",
+          "de": 11,
+          "para": 12,
+          "lados": ["sul","norte"],
+          "sentido": "duplo",
+          "pontos": [[9.5,75],[13.5,75]],
+          "texto": "campo aberto"
+        },
+        {
+          "id": "L13",
+          "de": 11,
+          "para": 13,
+          "lados": ["leste","noroeste"],
+          "sentido": "duplo",
+          "pontos": [[6,80],[6,85]],
+          "texto": "campo aberto"
+        },
+        {
+          "id": "L14",
+          "de": 12,
+          "para": 14,
+          "lados": ["leste","oeste"],
+          "sentido": "duplo",
+          "pontos": [[17,80],[17,85]],
+          "texto": "campo aberto"
+        },
+        {
+          "id": "L15",
+          "de": 13,
+          "para": 14,
+          "lados": ["sul","norte"],
+          "sentido": "duplo",
+          "pontos": [[10.5,92],[14.5,92]],
+          "texto": "campo aberto"
+        },
+        {
+          "id": "L16",
+          "de": 14,
+          "para": 15,
+          "lados": ["nordeste","oeste"],
+          "sentido": "duplo",
+          "pontos": [[14,101],[14,111]],
+          "texto": "a passagem das linhas 13 a 15"
+        }
+      ],
+      "marcas": []
     }
   ]
 }

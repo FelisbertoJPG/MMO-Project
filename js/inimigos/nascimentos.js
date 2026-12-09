@@ -12,10 +12,11 @@ import { CELL, S, ARENA } from '../mapa-logico.js';
 export const CHEFES = {
   carrasco: { x: ARENA.x, z: ARENA.z - 4 * S, rumo: 0 },   // ao fundo da arena, junto ao cepo
   wyrm: { x: 0, z: 0, rumo: 0 },                          // (o lugar é o ninho: o traço `territorio` o acha no mapa)
-  // a MYCOHYDRA na clareira do JARDIM APODRECIDO (07/12/2026; antes, nas ruínas do platô: x 558, z 48),
-  // a leste das WindHills: chão plano num raio de 16 m, olhando para a entrada e a fogueira do jardim
-  // (ferramentas/cenarios/jardim.mjs: `HIDRA`)
-  mycohydra: { x: 744, z: 66, rumo: -1.42 },
+  // a MYCOHYDRA na clareira do JARDIM APODRECIDO (07/12/2026; antes, nas ruínas do platô: x 558, z 48). O
+  // jardim se mudou em 08/12/2026 (T-046) de a leste das WindHills (x 744, z 66) para o SUL DA MASMORRA:
+  // chão plano num raio de 16 m, olhando para a entrada (ao norte) e a fogueira do jardim
+  // (é o que o ferramentas/cenarios/jardim.mjs imprime no fim)
+  mycohydra: { x: 126, z: 238, rumo: -2.993 },
 };
 
 /** O lugar (m) de quem nasce na célula [r, c], com o deslocamento. */

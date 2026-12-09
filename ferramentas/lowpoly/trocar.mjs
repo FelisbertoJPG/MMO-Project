@@ -113,7 +113,7 @@ const ESTRADA = { linha: 16, deColuna: 14.6, ateColuna: 64 };   // campo.js
 const naEstrada = (x, z) => x <= ESTRADA.ateColuna * CELL + 3 && Math.abs(z - (ESTRADA.linha * CELL + Math.sin(x / 23) * 2.1 + Math.sin(x / 8.7 + 1.3) * 0.7)) < 3.2;
 const livre = (x, z, folga) => {
   const r0 = Math.round(z / CELL), c0 = Math.round(x / CELL);
-  if (c0 < COLUNA || noJardim(r0, c0)) return false;
+  if (c0 < COLUNA || noJardim(r0, c0) || c0 >= 104) return false;   // (da coluna 104 para leste é a costa: costa.mjs)
   for (const [dx, dz] of [[0, 0], [folga, 0], [-folga, 0], [0, folga], [0, -folga]]) if (ch(Math.round((z + dz) / CELL), Math.round((x + dx) / CELL)) !== 'f') return false;
   if (naEstrada(x, z) || fogueiras.some(([fx, fz]) => Math.hypot(x - fx, z - fz) < 5.5)) return false;
   for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {

@@ -25,7 +25,8 @@
 import * as THREE from 'three';
 import { CELL, horaDoMundo } from './world.js';
 
-const PASSO = 1.5;        // a grade do plano d'água (m): a mesma do chão (CELL / 4)
+const PASSO = 1.5;        // a grade do plano d'água (m): a mesma do chão (CELL / 4); a entrada pode pedir outra
+                          // (`passo`: o mar de longe, só fundo, vai em grade grossa — 08/12/2026)
 const ONDAS = 72;         // quantos anéis de respingo ao mesmo tempo
 const PERTO = 50;         // só há respingo de quem está a menos disto do jogador (m)
 /**
@@ -147,7 +148,8 @@ export class Agua {
 
     for (const a of w.agua) {
       const jeito = a.turva ? (jeitos.turva ??= materialDe(JEITOS.turva)) : jeitos.limpa, mat = jeito.mat, matLeito = jeito.leito;
-      const [x0, z0, x1, z1] = a.caixa, nx = Math.ceil((x1 - x0) / PASSO), nz = Math.ceil((z1 - z0) / PASSO);
+      const passo = a.passo > PASSO ? a.passo : PASSO;
+      const [x0, z0, x1, z1] = a.caixa, nx = Math.ceil((x1 - x0) / passo), nz = Math.ceil((z1 - z0) / passo);
       const pos = [], fundo = [], idx = [];
       for (let k = 0; k <= nz; k++) for (let i = 0; i <= nx; i++) {
         const x = x0 + (i / nx) * (x1 - x0), z = z0 + (k / nz) * (z1 - z0);
@@ -177,8 +179,8 @@ export class Agua {
       let s = (Math.round(x0 * 31 + z0 * 17) >>> 0) || 7;
       const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
       const folhas = [], flores = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), t = new THREE.Vector3();
-      // (a água turva do jardim não tem vitória-régia)
-      const maxFolhas = a.turva ? 0 : Math.min(70, Math.round(((x1 - x0) * (z1 - z0)) / 26));   // pelo tamanho do espelho
+      // (a água turva do jardim não tem vitória-régia, nem o mar: `regias: false`)
+      const maxFolhas = a.turva || a.regias === false ? 0 : Math.min(70, Math.round(((x1 - x0) * (z1 - z0)) / 26));   // pelo tamanho do espelho
       for (let n = 0; n < 60 && folhas.length < maxFolhas; n++) {
         const gx = x0 + rnd() * (x1 - x0), gz = z0 + rnd() * (z1 - z0);
         for (let k = 2 + Math.floor(rnd() * 5); k > 0; k--) {

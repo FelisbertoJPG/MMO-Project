@@ -1,3 +1,5 @@
+> Substituída em parte por [2026-12-08-o-mundo-segue-a-planta.md](2026-12-08-o-mundo-segue-a-planta.md): o jardim se mudou para o sul da masmorra (o resto vale).
+
 # A Mycohydra se muda para o Jardim Apodrecido, uma região nova a leste das WindHills
 
 - **Data:** 2026-12-07 · **Commit:** T-038 · **Área:** `mapa-e-cenario` (e `ceu-capim-e-chao`)

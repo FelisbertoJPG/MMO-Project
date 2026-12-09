@@ -1,5 +1,5 @@
 {
   "_leiame": "A versao do jogo que as paginas abertas vigiam (js/versao.js). MUDAR o campo `versao` num push faz TODOS os que estao com o jogo aberto salvarem e recarregarem em ate um minuto. `nota` aparece no aviso. Push que nao mexe aqui nao recarrega ninguem.",
-  "versao": "2026-12-08.4",
-  "nota": "Com o escudo nas costas, as armas guardadas ficam por baixo dele, e um machado vai cruzado em X atrás do escudo, como os vikings."
+  "versao": "2026-12-08.5",
+  "nota": "A lagoa das WindHills agora desce num rio até a foz, a praia e o mar, com colinas na costa. O Jardim Apodrecido (e a Mycohydra) se mudou: fica ao sul da masmorra, descendo da Floresta."
 }

@@ -160,7 +160,7 @@ const planta = (prop, x, z, escala) => {
   // o jogo ENTERRA a peça que está no relevo (|h| > 5 cm; a planta pequena, só um décimo da
   // altura dela — `placeDecor`). Na dúvida (perto dos 5 cm), não planta.
   if (Math.abs(h) > 0.03 && Math.abs(h) < 0.08) return false;
-  if (noJardim(r, c)) return false;
+  if (noJardim(r, c) || c >= 104) return false;   // (da coluna 104 para leste é a costa: ferramentas/cenarios/costa.mjs)
   const d = { prop, cel: [r, c], off: [+((x - c * CELL) / S).toFixed(3), +((z - r * CELL) / S).toFixed(3)] };
   d.giro = +entre(0, Math.PI * 2).toFixed(3);
   d.escala = +(escala * (c >= 55 ? NOS_CAMPOS : 1)).toFixed(2);

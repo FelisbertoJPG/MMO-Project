@@ -1,5 +1,5 @@
 {
-  "proximo": 46,
+  "proximo": 47,
   "tarefas": [
     {
       "id": "T-001",
@@ -723,6 +723,23 @@
         "o desenho é nosso, com os ingredientes do mapa de Mondstadt que o dono mostrou (oceano, praia, ruínas, cidade, pradarias), não o contorno nem os nomes",
         "a página: o seletor no alto (Mapa atual / cada planta), ＋ Planta (copia o que está na tela), o painel da planta (nome, desenhar o jogo por baixo, duplicar, apagar com dois cliques), o Terreno de cada área (pinta como mapa, com desenho e legenda). As plantas gravam no mesmo arquivo, sem mexer no server.js",
         "Conferido: a planta desenhada numa foto PNG (sem buracos fora de uma lasca na borda do jardim), a ida e volta do arquivo idêntica, o mapa atual intacto e \"batem\" no conferir.mjs; a página num DOM falso (ver a planta, criar área nela, terreno, base, nome, copiar, apagar, desfazer). Não conferido no navegador de verdade"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-08"
+    },
+    {
+      "id": "T-046",
+      "titulo": "O mundo segue a planta: a lagoa, o rio, a foz, a praia, a enseada e as colinas da costa (11, 16, 17, 18, 19, 22) em base; o jardim ao lado da masmorra; o mapa antigo guardado",
+      "pedido": "ficou interessante, pode começar pelo 11, 16, 17, 18, 19, 22, pode ser só uma base de como vai ser essas regiões, n precisa ter os detalhes cheios por hora, mas ja pode atualizar pro mapa seguir essa planta (mas mantem ela como planta e salva o antigo mapa como de fato \"mapa antigo\"). Jardim: \"Mover para a masmorra\"",
+      "area": "mapa-e-cenario",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-08",
+      "notas": [
+        "costa.mjs novo: rio, foz, praia (até a linha 52), enseada e colinas; o mar fundo é rocha, a água vai até o horizonte (passo e regias no agua.js)",
+        "jardim.mjs: o mesmo desenho girado 90° ao sul da masmorra; a hidra (126, 238) e a fogueira (114, 158) foram junto",
+        "mapa conceitual: o atual segue a planta (11, 13, 15–19, 22), o de antes virou a planta Mapa antigo; conferir.mjs: batem; npm test: 36",
+        "não conferido no jogo rodando nem o desempenho; Editor de Mundo com 58 linhas não conferido"
       ],
       "atalho": false,
       "fechada": "2026-12-08"
