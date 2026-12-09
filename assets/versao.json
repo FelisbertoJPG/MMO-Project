@@ -1,5 +1,5 @@
 {
   "_leiame": "A versao do jogo que as paginas abertas vigiam (js/versao.js). MUDAR o campo `versao` num push faz TODOS os que estao com o jogo aberto salvarem e recarregarem em ate um minuto. `nota` aparece no aviso. Push que nao mexe aqui nao recarrega ninguem.",
-  "versao": "2026-12-08.6",
-  "nota": "Novo: o mapa do mundo na tecla M (no celular, o botão Mapa). Mostra onde você está, as áreas, as fogueiras e os outros jogadores."
+  "versao": "2026-12-08.7",
+  "nota": "As Colinas da Costa ganharam colinas de verdade: um vale com riacho, uma trilha que sobe até a árvore do topo e uma falésia sobre a praia."
 }

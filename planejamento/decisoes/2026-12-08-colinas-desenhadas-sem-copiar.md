@@ -1,0 +1,24 @@
+# As Colinas da Costa são desenhadas por nós; não se copia a topografia de outro jogo
+
+- **Data:** 2026-12-08 · **Commit:** T-048 · **Área:** `mapa-e-cenario`
+- **Decidido:**
+  - a área 22 (Colinas da Costa) ganhou colinas desenhadas no `ferramentas/cenarios/costa.mjs`:
+    - o promontório, que sobe devagar e acaba em falésia sobre a praia, com uma árvore grande sozinha no topo;
+    - três colinas menores;
+    - o vale que vem do Laguinho até a praia leste, com um riacho em degraus;
+    - a trilha em curvas até o topo;
+  - o relevo de outro jogo NÃO é copiado nem usado de molde, nem refeito com outra forma. Desse lugar se tiram os ingredientes de desenho que o fazem bonito:
+    - a vista que se abre no topo;
+    - as camadas de colinas;
+    - um marco no alto;
+    - os vales que guiam;
+    - a falésia contra a encosta macia.
+- **Por quê:**
+  - o dono: "sobre a região 22, ela pode ter colinas reais, com vales, subidas pras colinas, estilo oq moondstadt tem. Eu tenho uma ideia mas depende de ti, baixar uma topografia da parte inicial de moondstat (...) e apartir deles nos basearmos pra fazer o nosso";
+  - basear o terreno no relevo de Mondstadt seria copiar o desenho de fases de outro jogo; baixar esse relevo significaria tirar dados de dentro dele (não há um mapa de alturas público);
+  - a planta "WindHills grande" já seguia a mesma regra: ingredientes, não o contorno;
+  - o dono aceitou ("pode fazer as colinas, o dragão deixa de lado por hora").
+- **Descartado:**
+  - **Baixar a topografia da parte inicial de Mondstadt** e se basear nela;
+  - **Por ora, o voo do dragão por cima do jogador** ao chegar ao topo. Ficou para depois, a pedido do dono; a nossa versão de um clássico, com o nosso dragão.
+- **O que muda:** a base `mapa-e-cenario` traz a seção "AS COLINAS DESENHADAS". No `costa.mjs` entram `PROMONTORIO`, `COLINAS`, `VALE`, `TRILHA` e o riacho (as caixas `riacho-costa-N`). O `mar-perto` vai até z 130. A nota da área 22 do mapa conceitual foi atualizada.

@@ -45,3 +45,4 @@ Decisão revista: **não apague a antiga**. Escreva uma nova e ponha no topo da 
 | 2026-12-05 | [As molas do cabelo balançam pelo shader, por cima da fase 1 (não por ossos de cabelo)](2026-12-05-molas-do-cabelo-pelo-shader.md) |
 | 2026-12-07 | [A Mycohydra se muda para o Jardim Apodrecido, uma região nova a leste das WindHills](2026-12-07-jardim-apodrecido.md) |
 | 2026-12-08 | [O mundo segue a planta "WindHills grande": a costa ganha a base e o jardim vai para o sul da masmorra](2026-12-08-o-mundo-segue-a-planta.md) |
+| 2026-12-08 | [As Colinas da Costa são desenhadas por nós; não se copia a topografia de outro jogo](2026-12-08-colinas-desenhadas-sem-copiar.md) |

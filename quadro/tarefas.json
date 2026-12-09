@@ -1,5 +1,5 @@
 {
-  "proximo": 48,
+  "proximo": 49,
   "tarefas": [
     {
       "id": "T-001",
@@ -757,6 +757,23 @@
         "js/mapa-pintado.js: a pintura do chão, agora a mesma do quadro (o mar fundo azul e a areia da praia)",
         "o M não escreve mais mensagem no PC (o dono: desligada por hora); no celular segue no botão Escrever",
         "conferido em Node (página de mentira) e a pintura em PNG; o jogo no Chrome não foi conferido"
+      ],
+      "atalho": false,
+      "fechada": "2026-12-08"
+    },
+    {
+      "id": "T-048",
+      "titulo": "As Colinas da Costa (área 22) com colinas de verdade: vales, a colina alta com a árvore e a vista, a trilha em curvas, a falésia sobre a praia",
+      "pedido": "sobre a região 22, ela pode ter colinas reais, com vales, subidas pras colinas, estilo oq moondstadt tem (...) pode fazer as colinas, o dragão deixa de lado por hora",
+      "area": "mapa-e-cenario",
+      "quem": "sessão",
+      "etapa": "feito",
+      "aberta": "2026-12-08",
+      "notas": [
+        "costa.mjs: o promontório (~19 m) com a falésia e a árvore do topo, 3 colinas, o vale com o riacho em 9 degraus (riacho-costa-N) e a trilha de 359 m em curvas",
+        "não copiar a topografia de Mondstadt: decisão 2026-12-08-colinas-desenhadas-sem-copiar.md; o dragão ficou para depois",
+        "mar-perto até z 130: a areia da praia norte chega ao pé da falésia",
+        "conferido: fotos de cima em Node, rodar 2x dá o mesmo, conferir.mjs batem, npm test 36; não conferido no jogo rodando"
       ],
       "atalho": false,
       "fechada": "2026-12-08"
